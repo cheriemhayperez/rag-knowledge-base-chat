@@ -5,19 +5,24 @@ import styles from "./DocumentList.module.css";
 type DocumentListProps = {
   documents: DocumentListItem[];
   uploading: boolean;
+  loading?: boolean;
 };
 
-export function DocumentList({ documents, uploading }: DocumentListProps) {
+export function DocumentList({
+  documents,
+  uploading,
+  loading = false,
+}: DocumentListProps) {
   return (
     <section className={styles.section} aria-labelledby="session-docs-heading">
       <div className={styles.header}>
         <div>
           <h2 id="session-docs-heading" className={styles.title}>
-            Recent uploads
+            Your documents
           </h2>
           <p className={styles.subtitle}>
-            Documents successfully uploaded during this session. This list
-            clears when you refresh the page.
+            Ready PDFs for this business, loaded from the server. The list stays
+            available after navigation and refresh.
           </p>
         </div>
         <p className={styles.count} aria-live="polite">
@@ -26,13 +31,19 @@ export function DocumentList({ documents, uploading }: DocumentListProps) {
         </p>
       </div>
 
+      {loading ? (
+        <p className={styles.banner} role="status" aria-live="polite">
+          Loading documents…
+        </p>
+      ) : null}
+
       {uploading ? (
         <p className={styles.banner} role="status" aria-live="polite">
           Uploading and indexing PDF…
         </p>
       ) : null}
 
-      {documents.length === 0 && !uploading ? (
+      {!loading && documents.length === 0 && !uploading ? (
         <div className={styles.empty} role="status">
           <div className={styles.emptyIcon} aria-hidden="true">
             <svg
@@ -49,10 +60,10 @@ export function DocumentList({ documents, uploading }: DocumentListProps) {
               <path d="M14 2v6h6" />
             </svg>
           </div>
-          <p className={styles.emptyTitle}>No uploads yet</p>
+          <p className={styles.emptyTitle}>No documents yet</p>
           <p className={styles.emptyText}>
-            Successful uploads appear here with filename, time, chunk count, and
-            ready status from the API.
+            Upload a PDF above. Indexed files appear here with filename, time,
+            chunk count, and ready status.
           </p>
         </div>
       ) : null}

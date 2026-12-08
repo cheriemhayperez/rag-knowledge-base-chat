@@ -3,17 +3,37 @@ import { expect } from "@playwright/test";
 
 export class ChatPage {
   readonly page: Page;
+  readonly title: Locator;
   readonly questionInput: Locator;
   readonly submitButton: Locator;
+  readonly emptyState: Locator;
+  readonly loadingStatus: Locator;
+  readonly errorNotice: Locator;
+  readonly retryButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    this.questionInput = page.getByLabel(/question/i);
-    this.submitButton = page.getByRole("button", { name: /ask|send/i });
+    this.title = page.getByRole("heading", { name: "AI Chat" });
+    this.questionInput = page.getByLabel("Question");
+    this.submitButton = page.getByRole("button", { name: /send/i });
+    this.emptyState = page.getByText("Start a conversation");
+    this.loadingStatus = page.getByRole("status", {
+      name: /assistant is thinking/i,
+    });
+    this.errorNotice = page
+      .getByRole("alert")
+      .filter({ hasText: /failed|unable|error/i });
+    this.retryButton = page.getByRole("button", { name: /^retry$/i });
   }
 
   async goto(): Promise<void> {
     await this.page.goto("/chat");
+  }
+
+  async expectLoaded(): Promise<void> {
+    await expect(this.title).toBeVisible();
+    await expect(this.questionInput).toBeVisible();
+    await expect(this.emptyState).toBeVisible();
   }
 
   async ask(question: string): Promise<void> {
@@ -21,9 +41,18 @@ export class ChatPage {
     await this.submitButton.click();
   }
 
+  async expectUserMessage(text: string): Promise<void> {
+    await expect(this.page.getByText(text, { exact: true })).toBeVisible();
+  }
+
   async expectAnswerMatching(pattern: RegExp): Promise<void> {
     await expect(this.page.getByText(pattern)).toBeVisible({
-      timeout: 30_000,
+      timeout: 15_000,
     });
+  }
+
+  async expectSources(filename: string): Promise<void> {
+    await expect(this.page.getByText(/^Sources \(\d+\)$/)).toBeVisible();
+    await expect(this.page.getByText(filename)).toBeVisible();
   }
 }

@@ -10,7 +10,20 @@ export type UploadDocumentResult = {
 export type DocumentListItem = {
   documentId: string;
   filename: string;
-  status: "ready";
+  status: string;
   chunkCount: number;
   uploadedAt: string;
+};
+
+export type ListDocumentsResult = {
+  businessId: string;
+  documents: Array<{
+    documentId: string;
+    businessId: string;
+    filename: string;
+    fileType: string;
+    status: string;
+    chunkCount: number;
+    createdAt: string;
+  }>;
 };

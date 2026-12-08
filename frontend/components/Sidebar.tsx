@@ -14,8 +14,7 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { href: "/documents", label: "Documents", status: "live", icon: "documents" },
-  { href: "#", label: "AI Chat", status: "soon", icon: "chat" },
-  { href: "#", label: "Dashboard", status: "soon", icon: "dashboard" },
+  { href: "/chat", label: "AI Chat", status: "live", icon: "chat" },
   { href: "#", label: "Settings", status: "soon", icon: "settings" },
 ];
 
@@ -159,8 +158,8 @@ export function Sidebar() {
               KB
             </span>
             <div className={styles.brandText}>
-              <p className={styles.brandName}>KB Chat</p>
-              <p className={styles.brandTag}>AI workspace</p>
+              <p className={styles.brandName}>KnowledgeBaseChat</p>
+              <p className={styles.brandTag}>Your AI Knowledge Assistant</p>
             </div>
           </div>
 
@@ -258,6 +257,30 @@ export function Sidebar() {
             );
           })}
         </nav>
+
+        <div className={styles.footerCard}>
+          <span className={styles.footerIcon} aria-hidden="true">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M5 13l4 4L19 7" />
+              <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z" />
+            </svg>
+          </span>
+          <div className={styles.footerText}>
+            <p className={styles.footerTitle}>Powered by Gemini</p>
+            <p className={styles.footerBody}>
+              Answers grounded in your uploaded knowledge base.
+            </p>
+          </div>
+        </div>
       </aside>
     </>
   );

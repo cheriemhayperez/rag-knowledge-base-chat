@@ -1,15 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, uploadDocument } from "@/lib/api/documents";
+import { ApiError, listDocuments, uploadDocument } from "@/lib/api/documents";
 import { getBusinessId } from "@/lib/config";
 import type { DocumentListItem } from "@/types/documents";
 
 const SUCCESS_DISMISS_MS = 4000;
 const API_ERROR_DISMISS_MS = 6000;
 
+function toListItem(input: {
+  documentId: string;
+  filename: string;
+  status: string;
+  chunkCount: number;
+  createdAt?: string;
+  uploadedAt?: string;
+}): DocumentListItem {
+  return {
+    documentId: input.documentId,
+    filename: input.filename,
+    status: input.status,
+    chunkCount: input.chunkCount,
+    uploadedAt: input.uploadedAt ?? input.createdAt ?? new Date().toISOString(),
+  };
+}
+
 export function useDocumentUpload() {
   const [documents, setDocuments] = useState<DocumentListItem[]>([]);
+  const [loadingList, setLoadingList] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -32,6 +50,56 @@ export function useDocumentUpload() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!businessConfigured) {
+      setDocuments([]);
+      setLoadingList(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadDocuments() {
+      setLoadingList(true);
+      try {
+        const result = await listDocuments();
+        if (cancelled || !mountedRef.current) {
+          return;
+        }
+        setDocuments(
+          result.documents.map((doc) =>
+            toListItem({
+              documentId: doc.documentId,
+              filename: doc.filename,
+              status: doc.status,
+              chunkCount: doc.chunkCount,
+              createdAt: doc.createdAt,
+            }),
+          ),
+        );
+      } catch (err) {
+        if (cancelled || !mountedRef.current) {
+          return;
+        }
+        if (err instanceof ApiError || err instanceof Error) {
+          setError(err.message);
+        } else {
+          setError("Failed to load documents.");
+        }
+      } finally {
+        if (!cancelled && mountedRef.current) {
+          setLoadingList(false);
+        }
+      }
+    }
+
+    void loadDocuments();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [businessConfigured]);
+
   function clearDismissTimer() {
     if (dismissTimerRef.current !== null) {
       clearTimeout(dismissTimerRef.current);
@@ -45,10 +113,7 @@ export function useDocumentUpload() {
     setSuccess(null);
   }
 
-  function scheduleDismiss(
-    kind: "success" | "error",
-    delayMs: number,
-  ) {
+  function scheduleDismiss(kind: "success" | "error", delayMs: number) {
     clearDismissTimer();
     dismissTimerRef.current = setTimeout(() => {
       dismissTimerRef.current = null;
@@ -86,19 +151,22 @@ export function useDocumentUpload() {
 
     try {
       const result = await uploadDocument(file);
-      const item: DocumentListItem = {
+      const item = toListItem({
         documentId: result.documentId,
         filename: result.filename,
         status: result.status,
         chunkCount: result.chunkCount,
         uploadedAt: new Date().toISOString(),
-      };
+      });
 
       if (!mountedRef.current) {
         return;
       }
 
-      setDocuments((current) => [item, ...current]);
+      setDocuments((current) => [
+        item,
+        ...current.filter((doc) => doc.documentId !== item.documentId),
+      ]);
       setSuccess(
         `Uploaded “${result.filename}” successfully (${result.chunkCount} chunks).`,
       );
@@ -125,6 +193,7 @@ export function useDocumentUpload() {
 
   return {
     documents,
+    loadingList,
     uploading,
     error,
     success,

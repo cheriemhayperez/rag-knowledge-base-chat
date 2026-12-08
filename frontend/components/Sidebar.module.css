@@ -229,10 +229,56 @@
   letter-spacing: 0.01em;
 }
 
+.footerCard {
+  margin-top: auto;
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  padding: 0.85rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: linear-gradient(180deg, #f8f7ff 0%, #eef2ff 100%);
+}
+
+.footerIcon {
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 0.55rem;
+  display: grid;
+  place-items: center;
+  background: var(--primary);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.footerText {
+  min-width: 0;
+}
+
+.footerTitle {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.footerBody {
+  margin: 0.25rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .collapsed .brandText,
 .collapsed .navLabel,
-.collapsed .soonBadge {
+.collapsed .soonBadge,
+.collapsed .footerText {
   display: none;
+}
+
+.collapsed .footerCard {
+  justify-content: center;
+  padding: 0.65rem;
 }
 
 .collapsed .brand {
@@ -327,8 +373,14 @@
 
   .collapsed .brandText,
   .collapsed .navLabel,
-  .collapsed .soonBadge {
+  .collapsed .soonBadge,
+  .collapsed .footerText {
     display: revert;
+  }
+
+  .collapsed .footerCard {
+    justify-content: flex-start;
+    padding: 0.85rem 0.8rem;
   }
 
   .collapsed .brand {

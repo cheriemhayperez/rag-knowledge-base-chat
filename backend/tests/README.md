@@ -1,6 +1,6 @@
 # KnowledgeBaseChat Playwright tests
 
-Playwright is the only test runner (no Vitest/Jest). Backend specs cover unit, service, and API layers against a **dedicated Neon test branch**. Frontend E2E covers document upload; chat browser flow is skipped until the chat UI exists.
+Playwright is the only test runner (no Vitest/Jest). Backend specs cover unit, service, and API layers against a **dedicated Neon test branch**. Frontend E2E covers document upload and chat UI (chat API mocked in the browser suite).
 
 Gemini is mocked. Integration tests use the dedicated Neon `playwright-tests` branch only.
 
@@ -105,7 +105,7 @@ npm run test:e2e
 npm run test:e2e:ui
 ```
 
-Chat E2E (`chat-workflow.spec.ts`) uses `test.describe.skip` until `/chat` exists. Skipped ≠ passing.
+Chat UI coverage lives in `frontend/tests/e2e/chat.spec.ts` with mocked `/api/chat`. The full-stack `chat-workflow.spec.ts` remains skipped (optional future live Neon smoke). Skipped ≠ passing.
 
 ## Notes
 

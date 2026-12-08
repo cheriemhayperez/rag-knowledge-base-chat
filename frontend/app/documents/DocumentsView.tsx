@@ -9,6 +9,7 @@ import styles from "./page.module.css";
 export function DocumentsView() {
   const {
     documents,
+    loadingList,
     uploading,
     error,
     success,
@@ -48,7 +49,11 @@ export function DocumentsView() {
         </Notice>
       ) : null}
 
-      <DocumentList documents={documents} uploading={uploading} />
+      <DocumentList
+        documents={documents}
+        uploading={uploading}
+        loading={loadingList}
+      />
     </>
   );
 }

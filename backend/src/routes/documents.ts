@@ -4,6 +4,10 @@ import {
   IngestError,
   ingestDocument,
 } from "../services/ingestDocument.js";
+import {
+  ListDocumentsError,
+  listDocuments,
+} from "../services/listDocuments.js";
 import { logInfo } from "../utils/logger.js";
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -26,6 +30,38 @@ const upload = multer({
 });
 
 export const documentsRouter = Router();
+
+/**
+ * GET /api/documents?businessId=
+ * Lists ready documents for one business (newest first).
+ * businessId is a temporary testing selector — not authorization.
+ */
+documentsRouter.get("/", async (req, res) => {
+  try {
+    logInfo("Validating request");
+
+    const businessId =
+      typeof req.query.businessId === "string" ? req.query.businessId : "";
+    if (!businessId.trim()) {
+      res.status(400).json({ error: "businessId is required" });
+      return;
+    }
+
+    const result = await listDocuments({ businessId });
+    logInfo("Request completed");
+    res.status(200).json(result);
+  } catch (error) {
+    if (error instanceof ListDocumentsError) {
+      res.status(error.statusCode).json({ error: error.message });
+      return;
+    }
+
+    const message =
+      error instanceof Error ? error.message : "Document list failed";
+    console.error("Document list failed:", message);
+    res.status(500).json({ error: "Failed to list documents" });
+  }
+});
 
 /**
  * POST /api/documents/upload
