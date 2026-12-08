@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import { Notice } from "@/components/Notice";
 import { listDocuments } from "@/lib/api/documents";
@@ -14,10 +15,10 @@ import { useChat } from "@/hooks/useChat";
 import type { ChatMessage, ChatSource } from "@/types/chat";
 import styles from "./page.module.css";
 
-const SUGGESTIONS = [
-  "What are our remote work policies?",
-  "Summarize the onboarding process",
-  "What is the refund policy?",
+const SUGGESTIONS: Array<{ label: string; icon: "bulb" | "chart" | "doc" }> = [
+  { label: "What are our company policies?", icon: "bulb" },
+  { label: "Summarize the product features", icon: "chart" },
+  { label: "What's in the API guide?", icon: "doc" },
 ];
 
 type DocumentOption = {
@@ -41,7 +42,6 @@ function isReadyStatus(status: string): boolean {
   return status.trim().toLowerCase() === "ready";
 }
 
-/** One card per document — keep the strongest match. */
 function uniqueSources(sources: ChatSource[]): ChatSource[] {
   const bestByDocument = new Map<string, ChatSource>();
   for (const source of sources) {
@@ -90,6 +90,45 @@ function SparkleIcon() {
       aria-hidden="true"
     >
       <path d="M12 2l1.6 5.2L19 9l-5.4 1.8L12 16l-1.6-5.2L5 9l5.4-1.8L12 2zm7 9l.9 2.9L23 15l-3.1.9L19 19l-.9-3.1L15 15l3.1-.9L19 11zM5 14l1.1 3.4L9.5 18.5 6.1 19.6 5 23l-1.1-3.4L.5 18.5l3.4-1.1L5 14z" />
+    </svg>
+  );
+}
+
+function RobotIcon() {
+  return (
+    <svg
+      width="56"
+      height="56"
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect x="14" y="18" width="36" height="30" rx="12" fill="#EEF2FF" />
+      <rect
+        x="14"
+        y="18"
+        width="36"
+        height="30"
+        rx="12"
+        stroke="#6366F1"
+        strokeWidth="2"
+      />
+      <circle cx="26" cy="32" r="4" fill="#4F46E5" />
+      <circle cx="38" cy="32" r="4" fill="#4F46E5" />
+      <path
+        d="M28 40h8"
+        stroke="#4F46E5"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path d="M32 10v8" stroke="#6366F1" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="32" cy="8" r="3" fill="#818CF8" />
+      <path
+        d="M10 30h4M50 30h4"
+        stroke="#6366F1"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -187,6 +226,62 @@ function ThumbDownIcon() {
   );
 }
 
+function SuggestionIcon({ icon }: { icon: "bulb" | "chart" | "doc" }) {
+  const common = {
+    width: 16,
+    height: 16,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
+  };
+  if (icon === "bulb") {
+    return (
+      <svg {...common}>
+        <path d="M9 18h6" />
+        <path d="M10 22h4" />
+        <path d="M12 2a7 7 0 0 0-4 12c.6.6 1 1.3 1 2h6c0-.7.4-1.4 1-2a7 7 0 0 0-4-12z" />
+      </svg>
+    );
+  }
+  if (icon === "chart") {
+    return (
+      <svg {...common}>
+        <path d="M4 19V5" />
+        <path d="M4 19h16" />
+        <path d="M8 15l4-5 3 3 5-7" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+      <path d="M14 2v6h6" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20 6L9 17l-5-5" />
+    </svg>
+  );
+}
+
 function SourceCards({ sources }: { sources: ChatSource[] }) {
   const unique = uniqueSources(sources);
   if (unique.length === 0) {
@@ -227,7 +322,9 @@ function MessageBubble({
   onCopy: (text: string) => void;
 }) {
   const isUser = message.role === "user";
-  const paragraphs = isUser ? [message.content] : answerParagraphs(message.content);
+  const paragraphs = isUser
+    ? [message.content]
+    : answerParagraphs(message.content);
 
   return (
     <div
@@ -307,31 +404,107 @@ function MessageBubble({
   );
 }
 
-function SuggestionRow({
-  disabled,
-  onPick,
-  className,
+function DocumentPickerMenu({
+  pickerId,
+  documents,
+  readyDocuments,
+  searchScope,
+  selectedIds,
+  pendingCount,
+  onChooseAll,
+  onSelectReady,
+  onToggle,
 }: {
-  disabled: boolean;
-  onPick: (value: string) => void;
-  className: string;
+  pickerId: string;
+  documents: DocumentOption[];
+  readyDocuments: DocumentOption[];
+  searchScope: SearchScope;
+  selectedIds: string[];
+  pendingCount: number;
+  onChooseAll: () => void;
+  onSelectReady: () => void;
+  onToggle: (id: string) => void;
 }) {
   return (
-    <div className={className}>
-      <p className={styles.suggestionsLabel}>Try asking:</p>
-      <div className={styles.suggestionList}>
-        {SUGGESTIONS.map((suggestion) => (
+    <div
+      id={pickerId}
+      className={styles.pickerMenu}
+      role="dialog"
+      aria-label="Select Documents"
+    >
+      <div className={styles.pickerHeader}>
+        <p className={styles.pickerTitle}>Select Documents</p>
+        <div className={styles.pickerActions}>
           <button
-            key={suggestion}
             type="button"
-            className={styles.suggestionChip}
-            disabled={disabled}
-            onClick={() => onPick(suggestion)}
+            className={styles.pickerLink}
+            onClick={onChooseAll}
+            disabled={documents.length === 0}
           >
-            {suggestion}
+            All documents
           </button>
-        ))}
+          <button
+            type="button"
+            className={styles.pickerLink}
+            onClick={onSelectReady}
+            disabled={readyDocuments.length === 0}
+          >
+            Ready only
+          </button>
+        </div>
       </div>
+
+      <p className={styles.pickerNote}>
+        Default is all documents. Choosing specific PDFs is optional.
+        {pendingCount > 0
+          ? ` ${pendingCount} still processing and are skipped in retrieval.`
+          : null}
+      </p>
+
+      {documents.length === 0 ? (
+        <p className={styles.pickerEmpty}>
+          No documents yet.{" "}
+          <Link href="/documents">Upload on Documents</Link>
+        </p>
+      ) : (
+        <ul className={styles.pickerList}>
+          {documents.map((doc) => {
+            const ready = isReadyStatus(doc.status);
+            const checked =
+              searchScope === "selected" &&
+              selectedIds.includes(doc.documentId);
+            return (
+              <li key={doc.documentId}>
+                <label
+                  className={`${styles.pickerItem} ${
+                    ready ? "" : styles.pickerItemDisabled
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    disabled={!ready}
+                    onChange={() => onToggle(doc.documentId)}
+                  />
+                  <span className={styles.pickerItemIcon}>
+                    <PdfIcon />
+                  </span>
+                  <span className={styles.pickerItemText}>
+                    <span className={styles.pickerItemName}>{doc.filename}</span>
+                    <span
+                      className={`${styles.docStatus} ${
+                        ready ? styles.docStatusReady : styles.docStatusPending
+                      }`}
+                    >
+                      {ready ? "Ready for retrieval" : doc.status}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }
@@ -365,7 +538,9 @@ export function ChatView() {
 
   const readyDocuments = documents.filter((doc) => isReadyStatus(doc.status));
   const pendingCount = documents.length - readyDocuments.length;
-  const workspaceReady = readyDocuments.length > 0;
+  const isEmpty = messages.length === 0 && !sending;
+  const allReady =
+    documents.length > 0 && pendingCount === 0 && readyDocuments.length > 0;
 
   function askOptions() {
     if (searchScope === "selected" && selectedIds.length > 0) {
@@ -387,14 +562,14 @@ export function ChatView() {
         if (cancelled) {
           return;
         }
-        const items = result.documents.map((doc) => ({
-          documentId: doc.documentId,
-          filename: doc.filename,
-          status: doc.status,
-          chunkCount: doc.chunkCount,
-        }));
-        setDocuments(items);
-        // Default remains All Documents — selection is optional.
+        setDocuments(
+          result.documents.map((doc) => ({
+            documentId: doc.documentId,
+            filename: doc.filename,
+            status: doc.status,
+            chunkCount: doc.chunkCount,
+          })),
+        );
         setSearchScope("all");
         setSelectedIds([]);
       } catch {
@@ -481,7 +656,6 @@ export function ChatView() {
       const next = current.includes(id)
         ? current.filter((value) => value !== id)
         : [...current, id];
-      // Clearing every checkbox returns to All Documents.
       if (next.length === 0) {
         setSearchScope("all");
       }
@@ -511,56 +685,92 @@ export function ChatView() {
 
   const selectorLabel =
     documents.length === 0
-      ? "No documents"
+      ? "Choose documents (optional)"
       : searchScope === "all" || selectedIds.length === 0
-        ? `All Documents (${documents.length})`
-        : `${selectedIds.length} of ${documents.length} documents`;
+        ? "Choose documents (optional)"
+        : `${selectedIds.length} of ${documents.length} selected`;
+
+  const allDocumentsLabel = `All Documents (${documents.length})`;
 
   const composerHint =
     searchScope === "selected" && selectedIds.length > 0
       ? `Searching ${selectedIds.length} selected document${selectedIds.length === 1 ? "" : "s"} · Answers include sources`
-      : "Searches across all your uploaded documents · Answers include sources";
+      : "Tip: You can ask about any of your uploaded documents. For example: “What is our leave policy?”";
 
-  return (
-    <>
-      <header className={styles.header}>
-        <div className={styles.headerMain}>
-          <div className={styles.titleRow}>
-            <span className={styles.titleIcon} aria-hidden="true">
-              <ChatIcon />
-            </span>
-            <h1 className={styles.title}>AI Chat</h1>
-          </div>
-          <p className={styles.lead}>
-            Ask questions about your uploaded PDFs. We&apos;ll search across all
-            your documents by default — narrow the set anytime.
-          </p>
+  const statusLine = !docsLoaded
+    ? "Checking documents…"
+    : documents.length === 0
+      ? "No documents uploaded yet"
+      : allReady
+        ? "All ready for retrieval"
+        : `${readyDocuments.length} ready · ${pendingCount} processing`;
+
+  const pickerShared = {
+    pickerId,
+    documents,
+    readyDocuments,
+    searchScope,
+    selectedIds,
+    pendingCount,
+    onChooseAll: chooseAllDocuments,
+    onSelectReady: selectReadyDocuments,
+    onToggle: toggleDocument,
+  };
+
+  let emptyWelcome: ReactNode = null;
+  if (isEmpty) {
+    emptyWelcome = (
+      <div className={styles.welcome}>
+        <div className={styles.welcomeIcon}>
+          <RobotIcon />
         </div>
+        <h1 className={styles.welcomeTitle}>Chat with your knowledge base</h1>
+        <p className={styles.welcomeLead}>
+          Ask questions about your uploaded documents and get accurate answers
+          with sources.
+        </p>
 
-        <div className={styles.headerAside}>
+        <div className={styles.statusPill} aria-live="polite">
+          <span className={styles.statusPillLeft}>
+            <PdfIcon />
+            {docsLoaded
+              ? `${documents.length} document${documents.length === 1 ? "" : "s"} available`
+              : "Loading documents…"}
+          </span>
           <span
-            className={`${styles.readyBadge} ${
-              workspaceReady ? "" : styles.readyBadgeMuted
+            className={`${styles.statusPillRight} ${
+              allReady ? styles.statusPillReady : styles.statusPillMuted
             }`}
           >
-            <span className={styles.readyDot} aria-hidden="true" />
-            {workspaceReady
-              ? `Ready (${readyDocuments.length})`
-              : docsLoaded
-                ? "No ready docs"
-                : "Checking…"}
+            {allReady ? <CheckIcon /> : null}
+            {statusLine}
           </span>
+        </div>
 
-          <div className={styles.picker} ref={pickerRef}>
+        <div className={styles.scopeBar} ref={pickerRef}>
+          <span className={styles.scopeLabel}>Search in:</span>
+          <button
+            type="button"
+            className={`${styles.scopeChip} ${
+              searchScope === "all" ? styles.scopeChipActive : ""
+            }`}
+            onClick={chooseAllDocuments}
+            disabled={!docsLoaded}
+          >
+            {allDocumentsLabel}
+          </button>
+          <div className={styles.picker}>
             <button
               type="button"
-              className={styles.pickerButton}
+              className={`${styles.scopeSelect} ${
+                searchScope === "selected" ? styles.scopeChipActive : ""
+              }`}
               aria-expanded={pickerOpen}
               aria-controls={pickerId}
               onClick={() => setPickerOpen((open) => !open)}
               disabled={!docsLoaded}
             >
-              <span className={styles.pickerLabel}>{selectorLabel}</span>
+              <span>{selectorLabel}</span>
               <svg
                 width="14"
                 height="14"
@@ -573,109 +783,98 @@ export function ChatView() {
                 <path d="M6 9l6 6 6-6" />
               </svg>
             </button>
-
-            {pickerOpen ? (
-              <div
-                id={pickerId}
-                className={styles.pickerMenu}
-                role="dialog"
-                aria-label="Select Documents"
-              >
-                <div className={styles.pickerHeader}>
-                  <p className={styles.pickerTitle}>Select Documents</p>
-                  <div className={styles.pickerActions}>
-                    <button
-                      type="button"
-                      className={styles.pickerLink}
-                      onClick={chooseAllDocuments}
-                      disabled={documents.length === 0}
-                    >
-                      All documents
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.pickerLink}
-                      onClick={selectReadyDocuments}
-                      disabled={readyDocuments.length === 0}
-                    >
-                      Ready only
-                    </button>
-                  </div>
-                </div>
-
-                <p className={styles.pickerNote}>
-                  Default is all documents. Choosing specific PDFs is optional.
-                  {pendingCount > 0
-                    ? ` ${pendingCount} still processing and are skipped in retrieval.`
-                    : null}
-                </p>
-
-                <label className={styles.scopeOption}>
-                  <input
-                    type="radio"
-                    name="search-scope"
-                    checked={searchScope === "all"}
-                    onChange={chooseAllDocuments}
-                  />
-                  <span>
-                    All Documents ({documents.length})
-                    <span className={styles.scopeHint}>Recommended</span>
-                  </span>
-                </label>
-
-                {documents.length === 0 ? (
-                  <p className={styles.pickerEmpty}>
-                    No documents yet.{" "}
-                    <Link href="/documents">Upload on Documents</Link>
-                  </p>
-                ) : (
-                  <ul className={styles.pickerList}>
-                    {documents.map((doc) => {
-                      const ready = isReadyStatus(doc.status);
-                      const checked =
-                        searchScope === "selected" &&
-                        selectedIds.includes(doc.documentId);
-                      return (
-                        <li key={doc.documentId}>
-                          <label
-                            className={`${styles.pickerItem} ${
-                              ready ? "" : styles.pickerItemDisabled
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              disabled={!ready}
-                              onChange={() => toggleDocument(doc.documentId)}
-                            />
-                            <span className={styles.pickerItemIcon}>
-                              <PdfIcon />
-                            </span>
-                            <span className={styles.pickerItemText}>
-                              <span className={styles.pickerItemName}>
-                                {doc.filename}
-                              </span>
-                              <span
-                                className={`${styles.docStatus} ${
-                                  ready
-                                    ? styles.docStatusReady
-                                    : styles.docStatusPending
-                                }`}
-                              >
-                                {ready ? "Ready for retrieval" : doc.status}
-                              </span>
-                            </span>
-                          </label>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
-            ) : null}
+            {pickerOpen ? <DocumentPickerMenu {...pickerShared} /> : null}
           </div>
         </div>
-      </header>
+
+        <div className={styles.suggestions}>
+          <div className={styles.suggestionList}>
+            {SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion.label}
+                type="button"
+                className={styles.suggestionChip}
+                disabled={!businessConfigured || sending}
+                onClick={() => void sendQuestion(suggestion.label, askOptions())}
+              >
+                <SuggestionIcon icon={suggestion.icon} />
+                <span>{suggestion.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {isEmpty ? (
+        <div className={styles.topBar}>
+          <span className={styles.connectedBadge}>
+            <span className={styles.readyDot} aria-hidden="true" />
+            Connected to Gemini
+          </span>
+        </div>
+      ) : (
+        <header className={styles.header}>
+          <div className={styles.headerMain}>
+            <div className={styles.titleRow}>
+              <span className={styles.titleIcon} aria-hidden="true">
+                <ChatIcon />
+              </span>
+              <h1 className={styles.title}>AI Chat</h1>
+            </div>
+            <p className={styles.lead}>
+              Searching your knowledge base. Narrow the document set anytime.
+            </p>
+          </div>
+
+          <div className={styles.headerAside} ref={pickerRef}>
+            <span
+              className={`${styles.readyBadge} ${
+                readyDocuments.length > 0 ? "" : styles.readyBadgeMuted
+              }`}
+            >
+              <span className={styles.readyDot} aria-hidden="true" />
+              {readyDocuments.length > 0
+                ? `Ready (${readyDocuments.length})`
+                : docsLoaded
+                  ? "No ready docs"
+                  : "Checking…"}
+            </span>
+
+            <div className={styles.picker}>
+              <button
+                type="button"
+                className={styles.pickerButton}
+                aria-expanded={pickerOpen}
+                aria-controls={pickerId}
+                onClick={() => setPickerOpen((open) => !open)}
+                disabled={!docsLoaded}
+              >
+                <span className={styles.pickerLabel}>
+                  {searchScope === "all" || selectedIds.length === 0
+                    ? allDocumentsLabel
+                    : `${selectedIds.length} of ${documents.length} documents`}
+                </span>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </button>
+              {pickerOpen ? <DocumentPickerMenu {...pickerShared} /> : null}
+            </div>
+          </div>
+        </header>
+      )}
 
       {!businessConfigured ? (
         <p className={styles.configError} role="alert">
@@ -714,27 +913,7 @@ export function ChatView() {
           aria-live="polite"
           aria-relevant="additions"
         >
-          {messages.length === 0 && !sending ? (
-            <div className={styles.empty}>
-              <p className={styles.emptyTitle}>Start a conversation</p>
-              <p className={styles.emptyBody}>
-                Ask a question about PDFs already uploaded for this business.
-                Answers are grounded in your knowledge base.
-              </p>
-              <p className={styles.emptyBody}>
-                Manage uploads on the Documents page.{" "}
-                <Link className={styles.emptyLink} href="/documents">
-                  Go to Documents
-                </Link>
-              </p>
-
-              <SuggestionRow
-                className={styles.suggestions}
-                disabled={!businessConfigured || sending}
-                onPick={(value) => void sendQuestion(value, askOptions())}
-              />
-            </div>
-          ) : null}
+          {emptyWelcome}
 
           {messages.map((message) => (
             <MessageBubble
@@ -743,14 +922,6 @@ export function ChatView() {
               onCopy={onCopy}
             />
           ))}
-
-          {messages.length > 0 && !sending ? (
-            <SuggestionRow
-              className={styles.suggestionsInline}
-              disabled={!businessConfigured || sending}
-              onPick={(value) => void sendQuestion(value, askOptions())}
-            />
-          ) : null}
 
           {sending ? (
             <div className={`${styles.row} ${styles.rowAssistant}`}>

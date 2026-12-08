@@ -13,10 +13,14 @@ export class ChatPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.title = page.getByRole("heading", { name: "AI Chat" });
+    this.title = page.getByRole("heading", {
+      name: "Chat with your knowledge base",
+    });
     this.questionInput = page.getByLabel("Question");
     this.submitButton = page.getByRole("button", { name: /send/i });
-    this.emptyState = page.getByText("Start a conversation");
+    this.emptyState = page.getByText(
+      /Ask questions about your uploaded documents/i,
+    );
     this.loadingStatus = page.getByRole("status", {
       name: /assistant is thinking/i,
     });

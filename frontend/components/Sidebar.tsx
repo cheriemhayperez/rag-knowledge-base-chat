@@ -3,18 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState } from "react";
+import { listDocuments } from "@/lib/api/documents";
+import { getBusinessId } from "@/lib/config";
 import styles from "./Sidebar.module.css";
 
 type NavItem = {
   href: string;
   label: string;
   status: "live" | "soon";
-  icon: "documents" | "chat" | "dashboard" | "settings";
+  icon: "documents" | "chat" | "prompts" | "settings";
 };
 
 const navItems: NavItem[] = [
+  { href: "/chat", label: "Chat", status: "live", icon: "chat" },
   { href: "/documents", label: "Documents", status: "live", icon: "documents" },
-  { href: "/chat", label: "AI Chat", status: "live", icon: "chat" },
+  { href: "#", label: "Prompt Library", status: "soon", icon: "prompts" },
   { href: "#", label: "Settings", status: "soon", icon: "settings" },
 ];
 
@@ -47,13 +50,12 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
           <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
         </svg>
       );
-    case "dashboard":
+    case "prompts":
       return (
         <svg {...common}>
-          <rect x="3" y="3" width="7" height="9" rx="1.5" />
-          <rect x="14" y="3" width="7" height="5" rx="1.5" />
-          <rect x="14" y="12" width="7" height="9" rx="1.5" />
-          <rect x="3" y="16" width="7" height="5" rx="1.5" />
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+          <path d="M8 7h8M8 11h6" />
         </svg>
       );
     case "settings":
@@ -71,6 +73,8 @@ export function Sidebar() {
   const labelId = useId();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [docCount, setDocCount] = useState<number | null>(null);
+  const [readyCount, setReadyCount] = useState<number | null>(null);
 
   useEffect(() => {
     setMobileOpen(false);
@@ -97,9 +101,50 @@ export function Sidebar() {
     };
   }, [mobileOpen]);
 
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadStats() {
+      if (!getBusinessId()) {
+        setDocCount(0);
+        setReadyCount(0);
+        return;
+      }
+      try {
+        const result = await listDocuments();
+        if (cancelled) {
+          return;
+        }
+        setDocCount(result.documents.length);
+        setReadyCount(
+          result.documents.filter(
+            (doc) => doc.status.trim().toLowerCase() === "ready",
+          ).length,
+        );
+      } catch {
+        if (!cancelled) {
+          setDocCount(null);
+          setReadyCount(null);
+        }
+      }
+    }
+
+    void loadStats();
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname]);
+
   function closeMobile() {
     setMobileOpen(false);
   }
+
+  const knowledgeReady =
+    readyCount !== null && docCount !== null && readyCount > 0;
+  const knowledgeLabel =
+    docCount === null
+      ? "Loading…"
+      : `${docCount} document${docCount === 1 ? "" : "s"}`;
 
   return (
     <>
@@ -258,8 +303,23 @@ export function Sidebar() {
           })}
         </nav>
 
-        <div className={styles.footerCard}>
-          <span className={styles.footerIcon} aria-hidden="true">
+        <div className={styles.knowledgeCard}>
+          <div className={styles.knowledgeHeader}>
+            <p className={styles.knowledgeTitle}>My Knowledge Base</p>
+            <span
+              className={`${styles.knowledgeStatus} ${
+                knowledgeReady ? styles.knowledgeReady : styles.knowledgeMuted
+              }`}
+            >
+              {knowledgeReady ? "Ready" : docCount === 0 ? "Empty" : "Waiting"}
+            </span>
+          </div>
+          <p className={styles.knowledgeCount}>{knowledgeLabel}</p>
+          <Link
+            href="/documents"
+            className={styles.uploadButton}
+            onClick={closeMobile}
+          >
             <svg
               width="16"
               height="16"
@@ -269,17 +329,14 @@ export function Sidebar() {
               strokeWidth="1.8"
               strokeLinecap="round"
               strokeLinejoin="round"
+              aria-hidden="true"
             >
-              <path d="M5 13l4 4L19 7" />
-              <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z" />
+              <path d="M12 16V4" />
+              <path d="M7 9l5-5 5 5" />
+              <path d="M4 20h16" />
             </svg>
-          </span>
-          <div className={styles.footerText}>
-            <p className={styles.footerTitle}>Powered by Gemini</p>
-            <p className={styles.footerBody}>
-              Answers grounded in your uploaded knowledge base.
-            </p>
-          </div>
+            <span>Upload Documents</span>
+          </Link>
         </div>
       </aside>
     </>

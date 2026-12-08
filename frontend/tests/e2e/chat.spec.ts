@@ -76,8 +76,16 @@ test.describe("AI chat", () => {
     await chatPage.goto();
     await chatPage.expectLoaded();
     await expect(chatPage.submitButton).toBeDisabled();
-    await expect(page.getByText("Try asking:")).toBeVisible();
-    await expect(page.getByRole("button", { name: /All Documents/i })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /All Documents/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Choose documents \(optional\)/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /company policies/i }),
+    ).toBeVisible();
+    await expect(page.getByText(/Connected to Gemini/i)).toBeVisible();
   });
 
   test("keeps send disabled for empty input", async ({ chatPage }) => {

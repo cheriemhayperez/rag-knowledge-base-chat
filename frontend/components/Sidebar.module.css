@@ -185,10 +185,15 @@
 }
 
 .navActive {
-  background: var(--primary-soft);
-  color: var(--primary);
+  background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+  color: #fff;
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--primary);
+  box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
+}
+
+.navActive:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+  color: #fff;
 }
 
 .navIcon {
@@ -229,56 +234,97 @@
   letter-spacing: 0.01em;
 }
 
-.footerCard {
+.knowledgeCard {
   margin-top: auto;
   display: flex;
-  gap: 0.7rem;
-  align-items: flex-start;
-  padding: 0.85rem 0.8rem;
-  border-radius: 12px;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.95rem 0.85rem;
+  border-radius: 14px;
   border: 1px solid var(--border);
-  background: linear-gradient(180deg, #f8f7ff 0%, #eef2ff 100%);
+  background: linear-gradient(180deg, #faf9ff 0%, #eef2ff 100%);
 }
 
-.footerIcon {
-  width: 1.85rem;
-  height: 1.85rem;
-  border-radius: 0.55rem;
-  display: grid;
-  place-items: center;
-  background: var(--primary);
-  color: #fff;
-  flex-shrink: 0;
+.knowledgeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }
 
-.footerText {
-  min-width: 0;
-}
-
-.footerTitle {
+.knowledgeTitle {
   margin: 0;
   font-size: 0.82rem;
   font-weight: 650;
   color: var(--text);
 }
 
-.footerBody {
-  margin: 0.25rem 0 0;
-  font-size: 0.72rem;
-  line-height: 1.4;
+.knowledgeStatus {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+}
+
+.knowledgeReady {
+  color: var(--success);
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+}
+
+.knowledgeMuted {
   color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.knowledgeCount {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.uploadButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #c7d2fe;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 0.82rem;
+  font-weight: 650;
+  transition:
+    background 140ms ease,
+    border-color 140ms ease;
+}
+
+.uploadButton:hover {
+  background: var(--primary-soft);
+  border-color: #a5b4fc;
 }
 
 .collapsed .brandText,
 .collapsed .navLabel,
 .collapsed .soonBadge,
-.collapsed .footerText {
+.collapsed .knowledgeHeader,
+.collapsed .knowledgeCount,
+.collapsed .uploadButton span {
   display: none;
 }
 
-.collapsed .footerCard {
-  justify-content: center;
+.collapsed .knowledgeCard {
+  align-items: center;
   padding: 0.65rem;
+}
+
+.collapsed .uploadButton {
+  width: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0;
 }
 
 .collapsed .brand {
@@ -374,13 +420,24 @@
   .collapsed .brandText,
   .collapsed .navLabel,
   .collapsed .soonBadge,
-  .collapsed .footerText {
+  .collapsed .knowledgeHeader,
+  .collapsed .knowledgeCount,
+  .collapsed .uploadButton span {
     display: revert;
   }
 
-  .collapsed .footerCard {
-    justify-content: flex-start;
-    padding: 0.85rem 0.8rem;
+  .collapsed .knowledgeCard {
+    align-items: stretch;
+    padding: 0.95rem 0.85rem;
+  }
+
+  .collapsed .uploadButton {
+    width: auto;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .collapsed .navActive {
+    box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
   }
 
   .collapsed .brand {
