@@ -20,12 +20,46 @@ const SUGGESTIONS = [
   "What is the refund policy?",
 ];
 
+type DocumentOption = {
+  documentId: string;
+  filename: string;
+  status: string;
+  chunkCount: number;
+};
+
+type SearchScope = "all" | "selected";
+
 function formatTime(iso?: string): string {
   const date = iso ? new Date(iso) : new Date();
   if (Number.isNaN(date.getTime())) {
     return "";
   }
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function isReadyStatus(status: string): boolean {
+  return status.trim().toLowerCase() === "ready";
+}
+
+/** One card per document — keep the strongest match. */
+function uniqueSources(sources: ChatSource[]): ChatSource[] {
+  const bestByDocument = new Map<string, ChatSource>();
+  for (const source of sources) {
+    const existing = bestByDocument.get(source.documentId);
+    if (!existing || source.similarity > existing.similarity) {
+      bestByDocument.set(source.documentId, source);
+    }
+  }
+  return [...bestByDocument.values()].sort(
+    (a, b) => b.similarity - a.similarity,
+  );
+}
+
+function answerParagraphs(content: string): string[] {
+  return content
+    .split(/\n{2,}/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
 }
 
 function ChatIcon() {
@@ -154,24 +188,32 @@ function ThumbDownIcon() {
 }
 
 function SourceCards({ sources }: { sources: ChatSource[] }) {
+  const unique = uniqueSources(sources);
+  if (unique.length === 0) {
+    return null;
+  }
+
   return (
     <div className={styles.sources}>
-      <p className={styles.sourcesTitle}>Sources ({sources.length})</p>
+      <p className={styles.sourcesTitle}>Sources ({unique.length})</p>
       <ul className={styles.sourcesGrid}>
-        {sources.map((source) => (
-          <li key={source.chunkId} className={styles.sourceCard}>
-            <span className={styles.sourceIcon}>
-              <PdfIcon />
-            </span>
-            <span className={styles.sourceBody}>
-              <span className={styles.sourceName}>{source.filename}</span>
-              <span className={styles.sourceMeta}>
-                Chunk {source.chunkIndex + 1} ·{" "}
-                {(source.similarity * 100).toFixed(0)}% match
+        {unique.map((source) => {
+          const pageNumber = source.pageNumber ?? source.chunkIndex + 1;
+          const section = source.section?.trim() || "Document excerpt";
+          return (
+            <li key={source.documentId} className={styles.sourceCard}>
+              <span className={styles.sourceIcon}>
+                <PdfIcon />
               </span>
-            </span>
-          </li>
-        ))}
+              <span className={styles.sourceBody}>
+                <span className={styles.sourceName}>{source.filename}</span>
+                <span className={styles.sourceMeta}>
+                  Page {pageNumber} · {section}
+                </span>
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );
@@ -185,6 +227,7 @@ function MessageBubble({
   onCopy: (text: string) => void;
 }) {
   const isUser = message.role === "user";
+  const paragraphs = isUser ? [message.content] : answerParagraphs(message.content);
 
   return (
     <div
@@ -202,7 +245,14 @@ function MessageBubble({
             isUser ? styles.bubbleUser : styles.bubbleAssistant
           }`}
         >
-          <div>{message.content}</div>
+          <div className={styles.answerBody}>
+            {paragraphs.map((paragraph, index) => (
+              <p key={`${message.id}-${index}`} className={styles.answerParagraph}>
+                {paragraph}
+              </p>
+            ))}
+          </div>
+
           {message.role === "assistant" &&
           message.sources &&
           message.sources.length > 0 ? (
@@ -257,6 +307,35 @@ function MessageBubble({
   );
 }
 
+function SuggestionRow({
+  disabled,
+  onPick,
+  className,
+}: {
+  disabled: boolean;
+  onPick: (value: string) => void;
+  className: string;
+}) {
+  return (
+    <div className={className}>
+      <p className={styles.suggestionsLabel}>Try asking:</p>
+      <div className={styles.suggestionList}>
+        {SUGGESTIONS.map((suggestion) => (
+          <button
+            key={suggestion}
+            type="button"
+            className={styles.suggestionChip}
+            disabled={disabled}
+            onClick={() => onPick(suggestion)}
+          >
+            {suggestion}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function ChatView() {
   const {
     messages,
@@ -277,13 +356,23 @@ export function ChatView() {
   const pickerRef = useRef<HTMLDivElement>(null);
   const pickerId = useId();
 
-  const [documents, setDocuments] = useState<
-    Array<{ documentId: string; filename: string }>
-  >([]);
+  const [documents, setDocuments] = useState<DocumentOption[]>([]);
+  const [searchScope, setSearchScope] = useState<SearchScope>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [docsLoaded, setDocsLoaded] = useState(false);
   const [copyHint, setCopyHint] = useState<string | null>(null);
+
+  const readyDocuments = documents.filter((doc) => isReadyStatus(doc.status));
+  const pendingCount = documents.length - readyDocuments.length;
+  const workspaceReady = readyDocuments.length > 0;
+
+  function askOptions() {
+    if (searchScope === "selected" && selectedIds.length > 0) {
+      return { documentIds: selectedIds };
+    }
+    return {};
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -301,12 +390,17 @@ export function ChatView() {
         const items = result.documents.map((doc) => ({
           documentId: doc.documentId,
           filename: doc.filename,
+          status: doc.status,
+          chunkCount: doc.chunkCount,
         }));
         setDocuments(items);
-        setSelectedIds(items.map((item) => item.documentId));
+        // Default remains All Documents — selection is optional.
+        setSearchScope("all");
+        setSelectedIds([]);
       } catch {
         if (!cancelled) {
           setDocuments([]);
+          setSearchScope("all");
           setSelectedIds([]);
         }
       } finally {
@@ -329,6 +423,15 @@ export function ChatView() {
     }
     node.scrollTop = node.scrollHeight;
   }, [messages, sending, error]);
+
+  useEffect(() => {
+    const node = textareaRef.current;
+    if (!node) {
+      return;
+    }
+    node.style.height = "0px";
+    node.style.height = `${Math.min(node.scrollHeight, 160)}px`;
+  }, [draft]);
 
   useEffect(() => {
     if (!pickerOpen) {
@@ -362,25 +465,38 @@ export function ChatView() {
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       if (canSend) {
-        void sendDraft();
+        void sendDraft(askOptions());
       }
     }
   }
 
-  function toggleDocument(id: string) {
-    setSelectedIds((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id],
-    );
-  }
-
-  function selectAllDocuments() {
-    setSelectedIds(documents.map((doc) => doc.documentId));
-  }
-
-  function clearDocuments() {
+  function chooseAllDocuments() {
+    setSearchScope("all");
     setSelectedIds([]);
+  }
+
+  function toggleDocument(id: string) {
+    setSearchScope("selected");
+    setSelectedIds((current) => {
+      const next = current.includes(id)
+        ? current.filter((value) => value !== id)
+        : [...current, id];
+      // Clearing every checkbox returns to All Documents.
+      if (next.length === 0) {
+        setSearchScope("all");
+      }
+      return next;
+    });
+  }
+
+  function selectReadyDocuments() {
+    const readyIds = readyDocuments.map((doc) => doc.documentId);
+    if (readyIds.length === 0 || readyIds.length === documents.length) {
+      chooseAllDocuments();
+      return;
+    }
+    setSearchScope("selected");
+    setSelectedIds(readyIds);
   }
 
   async function onCopy(text: string) {
@@ -393,15 +509,17 @@ export function ChatView() {
     }
   }
 
-  const selectedCount = selectedIds.length;
   const selectorLabel =
     documents.length === 0
       ? "No documents"
-      : selectedCount === 0
-        ? "No documents selected"
-        : selectedCount === documents.length
-          ? `All Documents (${documents.length})`
-          : `${selectedCount} of ${documents.length} documents`;
+      : searchScope === "all" || selectedIds.length === 0
+        ? `All Documents (${documents.length})`
+        : `${selectedIds.length} of ${documents.length} documents`;
+
+  const composerHint =
+    searchScope === "selected" && selectedIds.length > 0
+      ? `Searching ${selectedIds.length} selected document${selectedIds.length === 1 ? "" : "s"} · Answers include sources`
+      : "Searches across all your uploaded documents · Answers include sources";
 
   return (
     <>
@@ -415,14 +533,22 @@ export function ChatView() {
           </div>
           <p className={styles.lead}>
             Ask questions about your uploaded PDFs. We&apos;ll search across all
-            your documents to find the best answer.
+            your documents by default — narrow the set anytime.
           </p>
         </div>
 
         <div className={styles.headerAside}>
-          <span className={styles.readyBadge}>
+          <span
+            className={`${styles.readyBadge} ${
+              workspaceReady ? "" : styles.readyBadgeMuted
+            }`}
+          >
             <span className={styles.readyDot} aria-hidden="true" />
-            Ready
+            {workspaceReady
+              ? `Ready (${readyDocuments.length})`
+              : docsLoaded
+                ? "No ready docs"
+                : "Checking…"}
           </span>
 
           <div className={styles.picker} ref={pickerRef}>
@@ -461,21 +587,41 @@ export function ChatView() {
                     <button
                       type="button"
                       className={styles.pickerLink}
-                      onClick={selectAllDocuments}
+                      onClick={chooseAllDocuments}
                       disabled={documents.length === 0}
                     >
-                      Select all
+                      All documents
                     </button>
                     <button
                       type="button"
                       className={styles.pickerLink}
-                      onClick={clearDocuments}
-                      disabled={selectedCount === 0}
+                      onClick={selectReadyDocuments}
+                      disabled={readyDocuments.length === 0}
                     >
-                      Clear
+                      Ready only
                     </button>
                   </div>
                 </div>
+
+                <p className={styles.pickerNote}>
+                  Default is all documents. Choosing specific PDFs is optional.
+                  {pendingCount > 0
+                    ? ` ${pendingCount} still processing and are skipped in retrieval.`
+                    : null}
+                </p>
+
+                <label className={styles.scopeOption}>
+                  <input
+                    type="radio"
+                    name="search-scope"
+                    checked={searchScope === "all"}
+                    onChange={chooseAllDocuments}
+                  />
+                  <span>
+                    All Documents ({documents.length})
+                    <span className={styles.scopeHint}>Recommended</span>
+                  </span>
+                </label>
 
                 {documents.length === 0 ? (
                   <p className={styles.pickerEmpty}>
@@ -485,20 +631,39 @@ export function ChatView() {
                 ) : (
                   <ul className={styles.pickerList}>
                     {documents.map((doc) => {
-                      const checked = selectedIds.includes(doc.documentId);
+                      const ready = isReadyStatus(doc.status);
+                      const checked =
+                        searchScope === "selected" &&
+                        selectedIds.includes(doc.documentId);
                       return (
                         <li key={doc.documentId}>
-                          <label className={styles.pickerItem}>
+                          <label
+                            className={`${styles.pickerItem} ${
+                              ready ? "" : styles.pickerItemDisabled
+                            }`}
+                          >
                             <input
                               type="checkbox"
                               checked={checked}
+                              disabled={!ready}
                               onChange={() => toggleDocument(doc.documentId)}
                             />
                             <span className={styles.pickerItemIcon}>
                               <PdfIcon />
                             </span>
-                            <span className={styles.pickerItemName}>
-                              {doc.filename}
+                            <span className={styles.pickerItemText}>
+                              <span className={styles.pickerItemName}>
+                                {doc.filename}
+                              </span>
+                              <span
+                                className={`${styles.docStatus} ${
+                                  ready
+                                    ? styles.docStatusReady
+                                    : styles.docStatusPending
+                                }`}
+                              >
+                                {ready ? "Ready for retrieval" : doc.status}
+                              </span>
                             </span>
                           </label>
                         </li>
@@ -528,7 +693,7 @@ export function ChatView() {
           <button
             type="button"
             className={styles.retryButton}
-            onClick={() => void retryLast()}
+            onClick={() => void retryLast(askOptions())}
             disabled={sending || draft.trim().length === 0}
           >
             Retry
@@ -563,22 +728,11 @@ export function ChatView() {
                 </Link>
               </p>
 
-              <div className={styles.suggestions}>
-                <p className={styles.suggestionsLabel}>Try asking:</p>
-                <div className={styles.suggestionList}>
-                  {SUGGESTIONS.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      className={styles.suggestionChip}
-                      disabled={!businessConfigured || sending}
-                      onClick={() => void sendQuestion(suggestion)}
-                    >
-                      {suggestion}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <SuggestionRow
+                className={styles.suggestions}
+                disabled={!businessConfigured || sending}
+                onPick={(value) => void sendQuestion(value, askOptions())}
+              />
             </div>
           ) : null}
 
@@ -591,22 +745,11 @@ export function ChatView() {
           ))}
 
           {messages.length > 0 && !sending ? (
-            <div className={styles.suggestionsInline}>
-              <p className={styles.suggestionsLabel}>Try asking:</p>
-              <div className={styles.suggestionList}>
-                {SUGGESTIONS.map((suggestion) => (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    className={styles.suggestionChip}
-                    disabled={!businessConfigured || sending}
-                    onClick={() => void sendQuestion(suggestion)}
-                  >
-                    {suggestion}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <SuggestionRow
+              className={styles.suggestionsInline}
+              disabled={!businessConfigured || sending}
+              onPick={(value) => void sendQuestion(value, askOptions())}
+            />
           ) : null}
 
           {sending ? (
@@ -637,7 +780,7 @@ export function ChatView() {
           onSubmit={(event) => {
             event.preventDefault();
             if (canSend) {
-              void sendDraft();
+              void sendDraft(askOptions());
             }
           }}
         >
@@ -646,7 +789,7 @@ export function ChatView() {
               href="/documents"
               className={styles.attachButton}
               aria-label="Manage document uploads"
-              title="Manage documents"
+              title="Attach or manage documents"
             >
               <PaperclipIcon />
             </Link>
@@ -671,10 +814,7 @@ export function ChatView() {
               <span>{sending ? "Sending…" : "Send"}</span>
             </button>
           </div>
-          <p className={styles.hint}>
-            Searches across all your uploaded documents · Answers include
-            sources
-          </p>
+          <p className={styles.hint}>{composerHint}</p>
         </form>
       </section>
     </>

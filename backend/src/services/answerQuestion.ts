@@ -23,6 +23,8 @@ export type AnswerQuestionInput = {
   businessId: string;
   question: string;
   limit?: number;
+  /** Optional. Omit or pass [] to search all ready documents. */
+  documentIds?: string[];
 };
 
 export type AnswerSource = {
@@ -31,6 +33,10 @@ export type AnswerSource = {
   filename: string;
   chunkIndex: number;
   similarity: number;
+  /** Approximate location in the document (1-based chunk region). */
+  pageNumber: number;
+  /** Short section label derived from the chunk text. */
+  section: string;
 };
 
 export type AnswerQuestionResult = {
@@ -75,14 +81,49 @@ function getClient(): GoogleGenAI {
   return client;
 }
 
-function toSources(chunks: RetrievedChunk[]): AnswerSource[] {
-  return chunks.map((chunk) => ({
-    chunkId: chunk.chunkId,
-    documentId: chunk.documentId,
-    filename: chunk.filename,
-    chunkIndex: chunk.chunkIndex,
-    similarity: chunk.similarity,
-  }));
+function deriveSection(content: string): string {
+  const line =
+    content
+      .split(/\r?\n/)
+      .map((value) => value.trim())
+      .find((value) => value.length > 0) ?? "";
+
+  if (line.length === 0) {
+    return "Document excerpt";
+  }
+
+  const cleaned = line.replace(/^#+\s*/, "").replace(/^[-*•]\s*/, "");
+  if (cleaned.length <= 72) {
+    return cleaned;
+  }
+  return `${cleaned.slice(0, 69).trimEnd()}…`;
+}
+
+/**
+ * Collapse retrieved chunks to one source card per document, keeping the
+ * highest-similarity hit. Page/section are derived from that chunk.
+ */
+function toUniqueSources(chunks: RetrievedChunk[]): AnswerSource[] {
+  const bestByDocument = new Map<string, RetrievedChunk>();
+
+  for (const chunk of chunks) {
+    const existing = bestByDocument.get(chunk.documentId);
+    if (!existing || chunk.similarity > existing.similarity) {
+      bestByDocument.set(chunk.documentId, chunk);
+    }
+  }
+
+  return [...bestByDocument.values()]
+    .sort((a, b) => b.similarity - a.similarity)
+    .map((chunk) => ({
+      chunkId: chunk.chunkId,
+      documentId: chunk.documentId,
+      filename: chunk.filename,
+      chunkIndex: chunk.chunkIndex,
+      similarity: chunk.similarity,
+      pageNumber: chunk.chunkIndex + 1,
+      section: deriveSection(chunk.content),
+    }));
 }
 
 function buildPrompt(question: string, chunks: RetrievedChunk[]): string {
@@ -96,7 +137,8 @@ function buildPrompt(question: string, chunks: RetrievedChunk[]): string {
   return `You are a helpful assistant for a business knowledge base.
 Answer using ONLY the CONTEXT below.
 If the context is insufficient to answer the question, say you do not have enough information in the available documents.
-Do not invent facts. Do not use outside knowledge. Be concise.
+Do not invent facts. Do not use outside knowledge.
+Write clear paragraphs with natural spacing. Prefer short paragraphs over dense blocks.
 
 CONTEXT:
 ${contextBlocks}
@@ -117,9 +159,10 @@ export async function answerQuestion(
     businessId: input.businessId,
     question: input.question,
     limit: input.limit,
+    documentIds: input.documentIds,
   });
 
-  const sources = toSources(retrieved.results);
+  const sources = toUniqueSources(retrieved.results);
 
   if (retrieved.results.length === 0) {
     return {

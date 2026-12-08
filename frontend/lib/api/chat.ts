@@ -1,6 +1,10 @@
 import { ApiError } from "@/lib/api/documents";
 import { getApiBaseUrl, getBusinessId } from "@/lib/config";
-import type { ChatAnswerResult, ChatSource } from "@/types/chat";
+import type {
+  AskQuestionOptions,
+  ChatAnswerResult,
+  ChatSource,
+} from "@/types/chat";
 
 function readErrorMessage(body: unknown, fallback: string): string {
   if (
@@ -21,12 +25,19 @@ function isChatSource(value: unknown): value is ChatSource {
   }
 
   const source = value as Record<string, unknown>;
+  const pageOk =
+    source.pageNumber === undefined || typeof source.pageNumber === "number";
+  const sectionOk =
+    source.section === undefined || typeof source.section === "string";
+
   return (
     typeof source.chunkId === "string" &&
     typeof source.documentId === "string" &&
     typeof source.filename === "string" &&
     typeof source.chunkIndex === "number" &&
-    typeof source.similarity === "number"
+    typeof source.similarity === "number" &&
+    pageOk &&
+    sectionOk
   );
 }
 
@@ -45,7 +56,10 @@ function isChatAnswerResult(body: unknown): body is ChatAnswerResult {
   );
 }
 
-export async function askQuestion(question: string): Promise<ChatAnswerResult> {
+export async function askQuestion(
+  question: string,
+  options: AskQuestionOptions = {},
+): Promise<ChatAnswerResult> {
   const businessId = getBusinessId();
   if (!businessId) {
     throw new ApiError(
@@ -54,12 +68,17 @@ export async function askQuestion(question: string): Promise<ChatAnswerResult> {
     );
   }
 
+  const payload: Record<string, unknown> = { businessId, question };
+  if (options.documentIds && options.documentIds.length > 0) {
+    payload.documentIds = options.documentIds;
+  }
+
   let response: Response;
   try {
     response = await fetch(`${getApiBaseUrl()}/api/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ businessId, question }),
+      body: JSON.stringify(payload),
     });
   } catch {
     throw new ApiError(

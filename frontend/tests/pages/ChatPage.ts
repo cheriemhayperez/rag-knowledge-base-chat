@@ -54,5 +54,6 @@ export class ChatPage {
   async expectSources(filename: string): Promise<void> {
     await expect(this.page.getByText(/^Sources \(\d+\)$/)).toBeVisible();
     await expect(this.page.getByText(filename)).toBeVisible();
+    await expect(this.page.getByText(/Page \d+/)).toBeVisible();
   }
 }

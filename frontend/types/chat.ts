@@ -4,6 +4,8 @@ export type ChatSource = {
   filename: string;
   chunkIndex: number;
   similarity: number;
+  pageNumber?: number;
+  section?: string;
 };
 
 export type ChatAnswerResult = {
@@ -21,4 +23,9 @@ export type ChatMessage = {
   content: string;
   sources?: ChatSource[];
   createdAt?: string;
+};
+
+export type AskQuestionOptions = {
+  /** Omit or pass [] to search all ready documents (default). */
+  documentIds?: string[];
 };

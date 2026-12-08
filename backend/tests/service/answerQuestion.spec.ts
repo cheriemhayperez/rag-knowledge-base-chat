@@ -33,6 +33,8 @@ test.describe("answerQuestion", () => {
       expect.objectContaining({
         filename: "sample.pdf",
         chunkIndex: 0,
+        pageNumber: 1,
+        section: expect.any(String),
       }),
     ]);
     expect(result.sources[0]).not.toHaveProperty("content");

@@ -15,6 +15,15 @@ const mockDocuments = {
       chunkCount: 4,
       createdAt: "2026-03-01T00:00:00.000Z",
     },
+    {
+      documentId: "doc-2",
+      businessId: "11111111-1111-4111-8111-111111111111",
+      filename: "handbook.pdf",
+      fileType: "application/pdf",
+      status: "processing",
+      chunkCount: 0,
+      createdAt: "2026-03-01T00:00:00.000Z",
+    },
   ],
 };
 
@@ -30,6 +39,17 @@ const mockSuccess = {
       filename: "refunds.pdf",
       chunkIndex: 0,
       similarity: 0.91,
+      pageNumber: 1,
+      section: "Refund policy",
+    },
+    {
+      chunkId: "chunk-2",
+      documentId: "doc-1",
+      filename: "refunds.pdf",
+      chunkIndex: 2,
+      similarity: 0.82,
+      pageNumber: 3,
+      section: "Returns window",
     },
   ],
 };
@@ -49,10 +69,15 @@ test.describe("AI chat", () => {
     });
   });
 
-  test("loads the chat page with an empty state", async ({ chatPage }) => {
+  test("loads the chat page with an empty state", async ({
+    page,
+    chatPage,
+  }) => {
     await chatPage.goto();
     await chatPage.expectLoaded();
     await expect(chatPage.submitButton).toBeDisabled();
+    await expect(page.getByText("Try asking:")).toBeVisible();
+    await expect(page.getByRole("button", { name: /All Documents/i })).toBeVisible();
   });
 
   test("keeps send disabled for empty input", async ({ chatPage }) => {

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { ApiError } from "@/lib/api/documents";
 import { askQuestion } from "@/lib/api/chat";
 import { getBusinessId } from "@/lib/config";
-import type { ChatMessage } from "@/types/chat";
+import type { AskQuestionOptions, ChatMessage } from "@/types/chat";
 
 function createId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -27,7 +27,10 @@ export function useChat() {
     setError(null);
   }
 
-  async function sendQuestion(questionText: string) {
+  async function sendQuestion(
+    questionText: string,
+    options: AskQuestionOptions = {},
+  ) {
     const question = questionText.trim();
     if (!question || sendingRef.current) {
       return;
@@ -47,7 +50,7 @@ export function useChat() {
     setMessages((current) => [...current, userMessage]);
 
     try {
-      const result = await askQuestion(question);
+      const result = await askQuestion(question, options);
       const assistantMessage: ChatMessage = {
         id: createId(),
         role: "assistant",
@@ -72,16 +75,16 @@ export function useChat() {
     }
   }
 
-  async function sendDraft() {
-    await sendQuestion(draft);
+  async function sendDraft(options: AskQuestionOptions = {}) {
+    await sendQuestion(draft, options);
   }
 
-  async function retryLast() {
+  async function retryLast(options: AskQuestionOptions = {}) {
     const question = draft.trim();
     if (!question) {
       return;
     }
-    await sendQuestion(question);
+    await sendQuestion(question, options);
   }
 
   return {
