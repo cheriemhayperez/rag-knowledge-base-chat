@@ -125,22 +125,26 @@ KnowledgeBaseChat/
     package.json
   backend/
     .env.example
+    .env.test.example
     package.json
+    playwright.config.ts
     migrations/
       001_initial_schema.sql
-    src/app.ts
-    src/index.ts
-    src/config/database.ts
-    src/routes/documents.ts
-    src/routes/retrieve.ts
-    src/routes/chat.ts
-    src/services/embeddings.ts
-    src/services/ingestDocument.ts
-    src/services/retrieveChunks.ts
-    src/services/answerQuestion.ts
-    src/utils/extractPdfText.ts
-    src/utils/chunkText.ts
-    src/utils/logger.ts
+    src/…
+    tests/
+      api/
+      service/
+      unit/
+      fixtures/
+      helpers/
+      mocks/
+      README.md
+  frontend/
+    playwright.config.ts
+    tests/
+      e2e/
+      fixtures/
+      pages/
 ```
 
 ## Setup
@@ -241,10 +245,33 @@ RETURNING id;
 4. Empty retrieval returns a fixed insufficient-information `answer` and `sources: []` without calling Gemini.
 5. Only that business’s `ready` documents are used as context.
 
+## Testing (Playwright)
+
+Playwright is the only test framework. Backend unit/service/API tests and frontend browser E2E share a **dedicated Neon branch** (`playwright-tests`), never the production/development `DATABASE_URL`.
+
+| Suite | Command | Notes |
+|-------|---------|--------|
+| Backend | `cd backend && npm test` | Neon test branch + mocked Gemini |
+| Frontend E2E | `cd frontend && npm run test:e2e` | Upload flow; chat workflow skipped until `/chat` exists |
+
+Setup: copy `backend/.env.test.example` → `backend/.env.test.local` with `TEST_DATABASE_URL` and `TEST_NEON_ENDPOINT_ALLOWLIST` for the `playwright-tests` branch. Details and safety checks: [`backend/tests/README.md`](backend/tests/README.md).
+
+Do not commit `.env`, `.env.test.local`, or real connection strings.
+
+### References
+
+- [Playwright documentation](https://playwright.dev/docs/intro)
+- [API testing](https://playwright.dev/docs/api-testing)
+- [Test fixtures](https://playwright.dev/docs/test-fixtures)
+- [Page object models](https://playwright.dev/docs/pom)
+- [Web server / config](https://playwright.dev/docs/test-webserver)
+- [Next.js — Playwright](https://nextjs.org/docs/app/guides/testing/playwright)
+
 ## Security
 
-- Keep secrets in local `.env` only.
+- Keep secrets in local `.env` / `.env.test.local` only.
 - Do not commit API keys, database URLs, or customer PDFs.
 - Prefer `sslmode=verify-full` in `DATABASE_URL` (as in `.env.example`).
+- Playwright refuses the production Neon identity; only allowlisted test endpoints may be truncated/seeded.
 - Auth and tenant enforcement in application code are not implemented yet.
 - `businessId` on upload, retrieve, and chat only checks that the business exists; it is not authorization.

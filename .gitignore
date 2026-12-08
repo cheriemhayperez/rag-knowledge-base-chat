@@ -6,6 +6,8 @@ node_modules/
 .env.*
 !.env.example
 !**/.env.example
+!.env.test.example
+!**/.env.test.example
 
 # Build / output
 dist/
@@ -14,6 +16,12 @@ build/
 out/
 .turbo/
 *.tsbuildinfo
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
 
 # Logs / coverage
 logs/
