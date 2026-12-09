@@ -2,6 +2,8 @@ import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
 import { logInfo } from "../utils/logger.js";
 import { DEFAULT_CHAT_MODEL } from "../utils/models.js";
+import type { ChatHistoryMessage } from "./chatHistory.js";
+import { rewriteRetrievalQuery } from "./rewriteRetrievalQuery.js";
 import { retrieveChunks, type RetrievedChunk } from "./retrieveChunks.js";
 
 export { DEFAULT_CHAT_MODEL };
@@ -26,6 +28,7 @@ export type AnswerQuestionInput = {
   question: string;
   limit?: number;
   documentIds?: string[];
+  messages?: ChatHistoryMessage[];
 };
 
 export type AnswerSource = {
@@ -40,6 +43,7 @@ export type AnswerSource = {
 export type AnswerQuestionResult = {
   businessId: string;
   question: string;
+  retrievalQuery: string;
   answer: string;
   answerStatus: AnswerStatus;
   sources: AnswerSource[];
@@ -130,7 +134,21 @@ function toUniqueSources(chunks: RetrievedChunk[]): AnswerSource[] {
     }));
 }
 
-function buildPrompt(question: string, chunks: RetrievedChunk[]): string {
+function formatConversationBlock(messages: ChatHistoryMessage[]): string {
+  if (messages.length === 0) {
+    return "(none)";
+  }
+  return messages
+    .map((message) => `${message.role.toUpperCase()}: ${message.content}`)
+    .join("\n");
+}
+
+function buildPrompt(
+  question: string,
+  chunks: RetrievedChunk[],
+  messages: ChatHistoryMessage[],
+  resolvedQuestion: string,
+): string {
   const contextBlocks = chunks
     .map((chunk, index) => {
       const n = index + 1;
@@ -138,11 +156,18 @@ function buildPrompt(question: string, chunks: RetrievedChunk[]): string {
     })
     .join("\n\n");
 
+  const resolved =
+    resolvedQuestion.trim().length > 0 ? resolvedQuestion.trim() : question;
+
   return `You are a helpful assistant for a business knowledge base.
 Answer using ONLY the CONTEXT below (retrieved PDF excerpts).
 Do not invent facts. Do not use outside knowledge.
+ORIGINAL QUESTION is what the user typed.
+CONVERSATION is for understanding follow-up references only — it is NOT evidence.
+RESOLVED QUESTION is the standalone question to answer (from the rewrite stage).
 CONTEXT is the only factual evidence.
-If CONTEXT does not support the answer, status must be "insufficient".
+Never treat previous assistant answers as facts or citations.
+If CONTEXT does not support the answer, status must be "insufficient" even if CONVERSATION mentioned a number.
 
 Return ONLY valid JSON with this exact shape:
 {
@@ -152,38 +177,61 @@ Return ONLY valid JSON with this exact shape:
 }
 
 Rules:
-- Answer the QUESTION only. Do not volunteer extra topics.
-- status must be "answered" when the CONTEXT supports a useful answer to the QUESTION, including when only some requested facts are supported (see PARTIAL ANSWERS).
-- status must be "insufficient" when the CONTEXT does not support any requested fact in the QUESTION.
-- answer is the user-facing response text for the QUESTION only.
+- Answer the RESOLVED QUESTION only. Do not volunteer extra topics.
+- Do not expand the answer to other facts in CONTEXT that are outside the RESOLVED QUESTION.
+- Use CONVERSATION and ORIGINAL QUESTION only to understand follow-up references; they are not evidence.
+- Never include unrelated CONTEXT facts just because they share words such as "monthly", "allowance", or "benefit".
+- status must be "answered" when the CONTEXT supports a useful answer to the RESOLVED QUESTION, including when only some requested facts are supported (see PARTIAL ANSWERS).
+- status must be "insufficient" when the CONTEXT does not support any requested fact in the RESOLVED QUESTION.
+- answer is the user-facing response text for the RESOLVED QUESTION only.
 - supportingChunkIndexes lists 1-based CONTEXT indexes that support the facts actually stated in answer.
-- Cite only chunks that support the answer — not every retrieved chunk.
+- Cite only chunks that support the answer to the RESOLVED QUESTION — not every retrieved chunk, and not chunks used only for unsolicited extras.
+- Combine multiple chunks or documents when the RESOLVED QUESTION genuinely requires them (for example, an explicit multi-topic summary or a conflict comparison).
 - When status is "insufficient", supportingChunkIndexes must be [].
 - Never invent chunk indexes. Only use indexes that appear in CONTEXT.
 - Do not wrap the JSON in markdown fences.
 
 PARTIAL ANSWERS (multi-fact questions):
-- When the QUESTION asks for multiple facts and CONTEXT directly supports only some of them, status must be "answered".
+- When the RESOLVED QUESTION asks for multiple facts and CONTEXT directly supports only some of them, status must be "answered".
 - Answer only the supported facts from CONTEXT.
 - Clearly identify which requested facts are not available in the documents.
 - Do not invent, estimate, or guess missing information.
 - supportingChunkIndexes must include only indexes that directly support the facts you actually answered.
+- Do not cite unrelated retrieved chunks.
 - If none of the requested facts are supported by CONTEXT, status must be "insufficient" and supportingChunkIndexes must be [].
+
+CONFLICTING FACTS (same requested fact, incompatible values):
+- When CONTEXT contains incompatible values for the same requested fact in the RESOLVED QUESTION, status must be "answered".
+- State both (or all) conflicting values clearly in the answer.
+- Identify which document (filename) supports each value.
+- Explicitly explain that the documents conflict.
+- Do not choose one value as correct.
+- Do not assume newer documents, "v2" filenames, higher similarity, or CONTEXT order establish priority unless CONTEXT itself states that rule.
+- supportingChunkIndexes must include every CONTEXT index that supports a conflicting value you stated.
+- If only one value for the requested fact is present in CONTEXT, answer from that value alone — do not invent a conflict or a second value.
 
 FORMATTING RULES for answer (follow exactly):
 - Start with 1–2 short plain sentences when helpful.
 - If the answer is a single fact or one short statement, write plain sentences only — do NOT use a bullet list.
-- Use a Markdown bullet list only when there are two or more items, costs, steps, policies, or options.
+- Use a Markdown bullet list only when there are two or more items, costs, steps, policies, or options that are needed to answer the RESOLVED QUESTION — not every related fact in CONTEXT.
 - Each bullet must be on its own line and start with "- " (dash + space).
 - Put the item name in bold with Markdown: - **Item name:** detail
 - Do not write raw asterisks for bullets (never start a line with "* ").
+- Do not dump everything into one dense paragraph when a multi-item list is clearer for the RESOLVED QUESTION.
+- Keep spacing readable: blank line before a list, one bullet per line.
 - If status is "insufficient", answer should clearly say you do not have enough information in the available documents.
+
+CONVERSATION (not evidence):
+${formatConversationBlock(messages)}
+
+ORIGINAL QUESTION:
+${question}
 
 CONTEXT:
 ${contextBlocks}
 
-QUESTION:
-${question}`;
+RESOLVED QUESTION:
+${resolved}`;
 }
 
 function stripJsonFences(raw: string): string {
@@ -283,13 +331,20 @@ export function resolveGroundedAnswer(
 export async function answerQuestion(
   input: AnswerQuestionInput,
 ): Promise<AnswerQuestionResult> {
+  const messages = input.messages ?? [];
   const question =
     typeof input.question === "string" ? input.question.trim() : "";
+
+  const rewritten = await rewriteRetrievalQuery({
+    question,
+    messages,
+  });
+  const retrievalQuery = rewritten.retrievalQuery.trim() || question;
 
   logInfo("Retrieving relevant document chunks");
   const retrieved = await retrieveChunks({
     businessId: input.businessId,
-    question,
+    question: retrievalQuery,
     limit: input.limit,
     documentIds: input.documentIds,
   });
@@ -298,13 +353,19 @@ export async function answerQuestion(
     return {
       businessId: retrieved.businessId,
       question,
+      retrievalQuery,
       answer: INSUFFICIENT_INFORMATION_ANSWER,
       answerStatus: "insufficient",
       sources: [],
     };
   }
 
-  const prompt = buildPrompt(question, retrieved.results);
+  const prompt = buildPrompt(
+    question,
+    retrieved.results,
+    messages,
+    retrievalQuery,
+  );
 
   let rawAnswer: string;
   try {
@@ -343,6 +404,7 @@ export async function answerQuestion(
   return {
     businessId: retrieved.businessId,
     question,
+    retrievalQuery,
     answer: grounded.answer,
     answerStatus: grounded.answerStatus,
     sources: grounded.sources,

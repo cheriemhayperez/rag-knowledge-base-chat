@@ -95,16 +95,27 @@ function groundedJson(payload) {
 }
 
 /**
- * Default generateContent mock for grounded chat prompts (accuracy stage).
+ * Default generateContent mock for grounded chat + rewrite prompts.
  * Chat expects JSON: { status, answer, supportingChunkIndexes }.
  */
 function defaultGenerate(args) {
   const contents = String(args?.contents ?? "");
+
+  // Follow-up rewrite prompts (not the grounded answer contract).
+  if (contents.includes("REWRITE_RETRIEVAL_QUERY")) {
+    const currentQuestion = extractSection(contents, "CURRENT_QUESTION");
+    return groundedJson({
+      dependsOnHistory: false,
+      retrievalQuery: currentQuestion || "question",
+      ambiguous: false,
+    });
+  }
+
   const context = extractSection(contents, "CONTEXT");
-  const question =
+  const resolvedQuestion =
+    extractSection(contents, "RESOLVED QUESTION") ||
     extractSection(contents, "QUESTION") ||
-    extractSection(contents, "ORIGINAL QUESTION") ||
-    extractSection(contents, "RESOLVED QUESTION");
+    extractSection(contents, "ORIGINAL QUESTION");
 
   const chunkBodies = extractContextChunkBodies(context);
   if (chunkBodies.length === 0) {
@@ -115,8 +126,47 @@ function defaultGenerate(args) {
     });
   }
 
+  // Leave conflict fixture: eighteen vs twenty two days in CONTEXT.
+  const asksLeaveAllowance =
+    /annual.?leave|leave.?allowance|AnnualLeaveAllowance/i.test(
+      resolvedQuestion,
+    );
+  if (asksLeaveAllowance) {
+    const eighteenMatch = context.match(
+      /\[(\d+)\][^\n]*\n[^\n]*eighteen days/i,
+    );
+    const twentyTwoMatch = context.match(
+      /\[(\d+)\][^\n]*\n[^\n]*twenty two days/i,
+    );
+    if (eighteenMatch && twentyTwoMatch) {
+      const eighteenIndex = Number(eighteenMatch[1]);
+      const twentyTwoIndex = Number(twentyTwoMatch[1]);
+      const eighteenFilename =
+        context.match(
+          new RegExp(
+            `\\[${eighteenIndex}\\] filename="([^"]+)"`,
+          ),
+        )?.[1] ?? "leave-policy.pdf";
+      const twentyTwoFilename =
+        context.match(
+          new RegExp(
+            `\\[${twentyTwoIndex}\\] filename="([^"]+)"`,
+          ),
+        )?.[1] ?? "leave-policy-v2.pdf";
+      return groundedJson({
+        status: "answered",
+        answer:
+          `The documents conflict on AcmeLeavePolicy AnnualLeaveAllowance. ` +
+          `${eighteenFilename} states eighteen days per calendar year. ` +
+          `${twentyTwoFilename} states twenty two days per calendar year. ` +
+          `Neither value is treated as correct based on filename, version, or retrieval order.`,
+        supportingChunkIndexes: [eighteenIndex, twentyTwoIndex],
+      });
+    }
+  }
+
   const contextSnippet = chunkBodies[0].slice(0, 240);
-  const questionSnippet = question.slice(0, 80);
+  const questionSnippet = resolvedQuestion.slice(0, 80);
   const answer = questionSnippet
     ? `${contextSnippet} (re: ${questionSnippet})`
     : contextSnippet;
