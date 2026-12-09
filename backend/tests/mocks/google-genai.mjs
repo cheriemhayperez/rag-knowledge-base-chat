@@ -2,6 +2,9 @@ import { geminiMock } from "./state.mjs";
 
 const DIMENSIONS = 768;
 
+const INSUFFICIENT_INFORMATION_ANSWER =
+  "I don't have enough information in the available documents to answer that question.";
+
 // Same tokens → similar vectors (enough for ranking tests).
 export function embeddingFromText(text, dimensions = DIMENSIONS) {
   const values = new Array(dimensions).fill(0);
@@ -50,30 +53,129 @@ function embedContents(contents) {
   ];
 }
 
-function defaultGenerate(args) {
-  const contents = String(args?.contents ?? "");
-  const contextMatch = contents.match(
-    /CONTEXT:\n([\s\S]*?)\n\nQUESTION:\n([\s\S]*)$/,
+function extractSection(contents, label) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = contents.match(
+    new RegExp(`${escaped}:\\n([\\s\\S]*?)(?=\\n[A-Z][A-Z0-9_ ()]+:\\n|$)`),
   );
-  const context = contextMatch?.[1]?.trim() ?? "";
-  const question = contextMatch?.[2]?.trim() ?? "";
-  const contextLine =
+  return match?.[1]?.trim() ?? "";
+}
+
+function extractContextChunkBodies(context) {
+  if (!context) {
+    return [];
+  }
+
+  const bodies = [];
+  const matches = context.matchAll(/\[\d+\][^\n]*\n([\s\S]*?)(?=\n\[\d+\]|$)/g);
+  for (const match of matches) {
+    const body = match[1]?.trim() ?? "";
+    if (body.length > 0) {
+      bodies.push(body);
+    }
+  }
+
+  if (bodies.length > 0) {
+    return bodies;
+  }
+
+  const fallbackLine =
     context
       .split("\n")
       .map((line) => line.trim())
-      .find((line) => line.length > 0 && !line.startsWith("[")) ?? context;
+      .find((line) => line.length > 0 && !line.startsWith("[")) ?? "";
 
-  if (!contextLine) {
-    return {
-      text: "I don't have enough information in the available documents to answer that question.",
-    };
+  return fallbackLine ? [fallbackLine] : [];
+}
+
+function groundedJson(payload) {
+  return {
+    text: JSON.stringify(payload),
+  };
+}
+
+/**
+ * Default generateContent mock for grounded chat + rewrite prompts.
+ * Chat expects JSON: { status, answer, supportingChunkIndexes }.
+ */
+function defaultGenerate(args) {
+  const contents = String(args?.contents ?? "");
+
+  // Follow-up rewrite prompts (not the grounded answer contract).
+  if (contents.includes("REWRITE_RETRIEVAL_QUERY")) {
+    const currentQuestion = extractSection(contents, "CURRENT_QUESTION");
+    return groundedJson({
+      dependsOnHistory: false,
+      retrievalQuery: currentQuestion || "question",
+      ambiguous: false,
+    });
   }
 
-  return {
-    text: `Based on the documents, ${contextLine.slice(0, 240)}${
-      question ? ` (re: ${question.slice(0, 80)})` : ""
-    }`,
-  };
+  const context = extractSection(contents, "CONTEXT");
+  const resolvedQuestion =
+    extractSection(contents, "RESOLVED QUESTION") ||
+    extractSection(contents, "QUESTION") ||
+    extractSection(contents, "ORIGINAL QUESTION");
+
+  const chunkBodies = extractContextChunkBodies(context);
+  if (chunkBodies.length === 0) {
+    return groundedJson({
+      status: "insufficient",
+      answer: INSUFFICIENT_INFORMATION_ANSWER,
+      supportingChunkIndexes: [],
+    });
+  }
+
+  // Leave conflict fixture: eighteen vs twenty two days in CONTEXT.
+  const asksLeaveAllowance =
+    /annual.?leave|leave.?allowance|AnnualLeaveAllowance/i.test(
+      resolvedQuestion,
+    );
+  if (asksLeaveAllowance) {
+    const eighteenMatch = context.match(
+      /\[(\d+)\][^\n]*\n[^\n]*eighteen days/i,
+    );
+    const twentyTwoMatch = context.match(
+      /\[(\d+)\][^\n]*\n[^\n]*twenty two days/i,
+    );
+    if (eighteenMatch && twentyTwoMatch) {
+      const eighteenIndex = Number(eighteenMatch[1]);
+      const twentyTwoIndex = Number(twentyTwoMatch[1]);
+      const eighteenFilename =
+        context.match(
+          new RegExp(
+            `\\[${eighteenIndex}\\] filename="([^"]+)"`,
+          ),
+        )?.[1] ?? "leave-policy.pdf";
+      const twentyTwoFilename =
+        context.match(
+          new RegExp(
+            `\\[${twentyTwoIndex}\\] filename="([^"]+)"`,
+          ),
+        )?.[1] ?? "leave-policy-v2.pdf";
+      return groundedJson({
+        status: "answered",
+        answer:
+          `The documents conflict on AcmeLeavePolicy AnnualLeaveAllowance. ` +
+          `${eighteenFilename} states eighteen days per calendar year. ` +
+          `${twentyTwoFilename} states twenty two days per calendar year. ` +
+          `Neither value is treated as correct based on filename, version, or retrieval order.`,
+        supportingChunkIndexes: [eighteenIndex, twentyTwoIndex],
+      });
+    }
+  }
+
+  const contextSnippet = chunkBodies[0].slice(0, 240);
+  const questionSnippet = resolvedQuestion.slice(0, 80);
+  const answer = questionSnippet
+    ? `${contextSnippet} (re: ${questionSnippet})`
+    : contextSnippet;
+
+  return groundedJson({
+    status: "answered",
+    answer,
+    supportingChunkIndexes: [1],
+  });
 }
 
 export class GoogleGenAI {
