@@ -1,4 +1,4 @@
-import { DocumentsView } from "./DocumentsView";
+import { DocumentsPageContent } from "@/features/documents";
 import styles from "./page.module.css";
 
 export default function DocumentsPage() {
@@ -13,7 +13,7 @@ export default function DocumentsPage() {
         </p>
       </header>
 
-      <DocumentsView />
+      <DocumentsPageContent />
     </div>
   );
 }

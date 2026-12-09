@@ -1,0 +1,159 @@
+.button {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    opacity 140ms ease;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.xs {
+  min-height: 1.6rem;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.75rem;
+}
+
+.sm {
+  min-height: 2rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.md {
+  min-height: 2.4rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.875rem;
+}
+
+.lg {
+  min-height: 2.6rem;
+  padding: 0.55rem 1.05rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.primary {
+  border: none;
+  background: linear-gradient(
+    135deg,
+    var(--gradient-start) 0%,
+    var(--gradient-end) 100%
+  );
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(99, 102, 241, 0.28);
+}
+
+.primary:hover:not(:disabled):not([aria-busy="true"]) {
+  background: linear-gradient(145deg, #7c3aed 0%, #4f46e5 100%);
+}
+
+.secondary {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.secondary:hover:not(:disabled):not([aria-busy="true"]) {
+  background: var(--surface-muted);
+}
+
+.outline {
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--primary-strong);
+}
+
+.outline:hover:not(:disabled):not([aria-busy="true"]) {
+  background: var(--primary-soft);
+}
+
+.ghost {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.ghost:hover:not(:disabled):not([aria-busy="true"]) {
+  color: var(--text);
+  background: rgba(42, 33, 80, 0.04);
+}
+
+.danger {
+  border: 1px solid var(--danger-border);
+  background: var(--surface);
+  color: var(--danger);
+}
+
+.danger:hover:not(:disabled):not([aria-busy="true"]) {
+  background: var(--danger-soft);
+}
+
+.button:disabled,
+.button[aria-busy="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.busyLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.iconOnly {
+  min-height: unset;
+  padding: 0;
+  aspect-ratio: 1;
+}
+
+.iconOnly.xs {
+  width: 1.6rem;
+  height: 1.6rem;
+}
+
+.iconOnly.sm {
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.iconOnly.md {
+  width: 2.4rem;
+  height: 2.4rem;
+}
+
+.iconOnly.lg {
+  width: 2.6rem;
+  height: 2.6rem;
+}

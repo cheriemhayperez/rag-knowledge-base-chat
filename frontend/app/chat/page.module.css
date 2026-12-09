@@ -1,0 +1,39 @@
+.page {
+  position: relative;
+  isolation: isolate;
+  width: min(920px, 100%);
+  margin: -1.25rem auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  height: calc(100vh - 1.25rem);
+  max-height: calc(100vh - 1.25rem);
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0.35rem;
+  box-sizing: border-box;
+}
+
+.curveBg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100vw;
+  max-width: none;
+  height: min(28vh, 260px);
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.curveSvg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.page > :not(.curveBg) {
+  position: relative;
+  z-index: 1;
+}

@@ -1,12 +1,16 @@
 import { MAX_PDF_BYTES } from "@/lib/config";
 
+/** Kept for older imports; prefer `@/utils/format`. */
+export { formatFileSize } from "@/utils/format";
+
+export const PDF_ACCEPT = "application/pdf,.pdf";
+
 export function isPdfFile(file: File): boolean {
   const byMime = file.type === "application/pdf";
   const byName = file.name.toLowerCase().endsWith(".pdf");
   return byMime || byName;
 }
 
-/** Returns an error message when invalid, otherwise null. */
 export function validatePdfFile(file: File): string | null {
   if (!isPdfFile(file)) {
     return "Only PDF files are allowed.";
@@ -21,16 +25,4 @@ export function validatePdfFile(file: File): string | null {
   }
 
   return null;
-}
-
-export function formatFileSize(bytes: number): string {
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

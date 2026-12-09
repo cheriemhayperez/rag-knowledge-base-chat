@@ -5,8 +5,7 @@ Multi-business AI Knowledge Base Chat using Retrieval-Augmented Generation (RAG)
 Businesses upload documentation into an isolated knowledge base. Users ask questions in chat and receive AI answers grounded in those documents, with retrieved chunk context as sources.
 
 Early-stage portfolio project: PDF ingestion, vector retrieval,
-and LLM answer generation are implemented. The document upload
-UI is available; the AI chat UI is still planned.
+LLM answer generation, document upload UI, and AI chat UI are implemented.
 
 ## Problem
 
@@ -27,7 +26,7 @@ Two independent apps (`frontend/`, `backend/`)
 ## Architecture
 
 ```
-User → Frontend (Next.js) — document upload UI implemented; chat UI planned
+User → Frontend (Next.js) — document upload + AI chat UI
          → REST → Backend (Express)
                      → POST /api/documents/upload
                      → PDF extract → chunk text → embed (RETRIEVAL_DOCUMENT, 768-dim)
@@ -56,6 +55,9 @@ User → Frontend (Next.js) — document upload UI implemented; chat UI planned
   - PDF upload with validation and notifications
   - Session-based upload list
   - Responsive sidebar navigation
+- Frontend AI chat UI (`/chat`)
+  - Session message history, loading/error/retry, and API source citations
+  - Uses existing `POST /api/chat` (no duplicated retrieval/Gemini logic in the browser)
 - Express `/health` endpoint
 - Neon connection helper (`backend/src/config/database.ts`)
 - Initial DB schema on Neon: `businesses`, `documents`, `document_chunks`
@@ -99,7 +101,6 @@ User → Frontend (Next.js) — document upload UI implemented; chat UI planned
 
 - Auth and business memberships
 - Durable PDF file storage (disk/object storage)
-- Frontend AI chat UI
 - OCR for scanned PDFs (out of scope for v1)
 
 ## Project structure
@@ -252,7 +253,7 @@ Playwright is the only test framework. Backend unit/service/API tests and fronte
 | Suite | Command | Notes |
 |-------|---------|--------|
 | Backend | `cd backend && npm test` | Neon test branch + mocked Gemini |
-| Frontend E2E | `cd frontend && npm run test:e2e` | Upload flow; chat workflow skipped until `/chat` exists |
+| Frontend E2E | `cd frontend && npm run test:e2e` | Upload flow + chat UI (chat API mocked in browser tests) |
 
 Setup: copy `backend/.env.test.example` → `backend/.env.test.local` with `TEST_DATABASE_URL` and `TEST_NEON_ENDPOINT_ALLOWLIST` for the `playwright-tests` branch. Details and safety checks: [`backend/tests/README.md`](backend/tests/README.md).
 

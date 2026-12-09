@@ -36,14 +36,3 @@
   font-size: 0.98rem;
   line-height: 1.6;
 }
-
-.configError {
-  margin: 0;
-  padding: 0.85rem 1rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.925rem;
-  line-height: 1.45;
-  color: var(--danger);
-  background: var(--danger-soft);
-  border: 1px solid var(--danger-border);
-}

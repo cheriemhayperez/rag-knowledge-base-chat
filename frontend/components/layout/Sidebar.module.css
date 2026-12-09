@@ -10,32 +10,7 @@
   border: 0;
 }
 
-.mobileMenuButton,
-.mobileCloseButton,
-.collapseButton {
-  appearance: none;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background 140ms ease,
-    color 140ms ease,
-    border-color 140ms ease;
-}
-
-.mobileMenuButton:hover,
-.mobileCloseButton:hover,
-.collapseButton:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
-
-.mobileMenuButton {
+.mobileMenuButton.mobileMenuButton {
   display: none;
   position: fixed;
   top: 0.85rem;
@@ -46,10 +21,8 @@
   box-shadow: var(--shadow-sm);
 }
 
-.mobileCloseButton {
+.mobileCloseButton.mobileCloseButton {
   display: none;
-  width: 2.1rem;
-  height: 2.1rem;
   flex-shrink: 0;
 }
 
@@ -75,12 +48,12 @@
   width: var(--sidebar-width);
   height: 100vh;
   height: 100dvh;
-  padding: 1.15rem 0.85rem;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+  padding: 1.15rem 0.9rem;
+  background: #efeaff;
+  border-right: 1px solid #e4dcf5;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.35rem;
   transition: width 180ms ease;
   overflow-x: hidden;
   overflow-y: auto;
@@ -101,26 +74,22 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.15rem 0.35rem;
+  gap: 0.7rem;
+  padding: 0.15rem 0.25rem;
   min-width: 0;
   flex: 1;
 }
 
 .logoMark {
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 0.7rem;
+  width: 2rem;
+  height: 2rem;
   display: grid;
   place-items: center;
-  background: linear-gradient(160deg, #6366f1 0%, #4f46e5 100%);
-  color: white;
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
   flex-shrink: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .brandText {
@@ -130,24 +99,21 @@
 
 .brandName {
   margin: 0;
-  font-size: 0.95rem;
-  font-weight: 650;
-  letter-spacing: -0.025em;
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: -0.03em;
   line-height: 1.2;
+  color: var(--text);
   white-space: nowrap;
 }
 
-.brandTag {
-  margin: 0.2rem 0 0;
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  line-height: 1.3;
-  white-space: nowrap;
+.brandStrong {
+  font-weight: 800;
+  margin-right: 0.2rem;
 }
 
-.collapseButton {
-  width: 2.1rem;
-  height: 2.1rem;
+.collapseButton.collapseButton {
+  display: inline-flex;
   flex-shrink: 0;
 }
 
@@ -158,7 +124,7 @@
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.35rem;
   flex: 1;
   min-height: 0;
 }
@@ -168,27 +134,31 @@
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  min-height: 2.5rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-size: 0.925rem;
-  font-weight: 500;
+  min-height: 2.65rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: 14px;
+  color: var(--primary-strong);
+  font-size: 0.94rem;
+  font-weight: 600;
   transition:
     background 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    box-shadow 140ms ease;
 }
 
 .navItem:hover {
-  background: var(--surface-muted);
-  color: var(--text);
+  background: var(--primary-soft);
 }
 
 .navActive {
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--primary);
+  background: linear-gradient(90deg, #8b5cf6 0%, #6366f1 55%, #4f46e5 100%);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(99, 102, 241, 0.28);
+}
+
+.navActive:hover {
+  background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+  color: #fff;
 }
 
 .navIcon {
@@ -209,7 +179,8 @@
 
 .navSoon {
   cursor: not-allowed;
-  opacity: 0.78;
+  opacity: 0.72;
+  color: var(--text-muted);
 }
 
 .navSoon:hover {
@@ -217,29 +188,85 @@
   color: var(--text-muted);
 }
 
-.soonBadge {
-  flex-shrink: 0;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: var(--text-subtle);
-  background: var(--surface-muted);
+.knowledgeCard {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 1rem 0.9rem;
+  border-radius: 16px;
   border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: 0.18rem 0.5rem;
-  letter-spacing: 0.01em;
+  background: linear-gradient(180deg, #ffffff 0%, #f3efff 100%);
+}
+
+.knowledgeTitle {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.knowledgeMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.knowledgeStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.knowledgeReady {
+  color: var(--success);
+}
+
+.knowledgeMuted {
+  color: var(--text-muted);
+}
+
+.knowledgeCount {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.uploadButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 2.45rem;
+  margin-top: 0.2rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 12px;
+  border: 1.5px solid #c4b5fd;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.uploadButton:hover {
+  background: var(--primary-soft);
+  border-color: #a78bfa;
 }
 
 .collapsed .brandText,
 .collapsed .navLabel,
-.collapsed .soonBadge {
+.collapsed .knowledgeTitle,
+.collapsed .knowledgeMeta,
+.collapsed .uploadButton span,
+.collapsed .brandStrong {
   display: none;
 }
 
 .collapsed .brand {
   flex: 0;
   justify-content: center;
-  padding-left: 0;
-  padding-right: 0;
+  padding: 0;
 }
 
 .collapsed .topRow {
@@ -255,7 +282,18 @@
 }
 
 .collapsed .navActive {
-  box-shadow: none;
+  box-shadow: 0 8px 16px rgba(99, 102, 241, 0.25);
+}
+
+.collapsed .knowledgeCard {
+  align-items: center;
+  padding: 0.65rem;
+}
+
+.collapsed .uploadButton {
+  width: 2.45rem;
+  min-height: 2.45rem;
+  padding: 0;
 }
 
 .collapsed .navItem[data-tooltip]:hover::after,
@@ -268,7 +306,7 @@
   z-index: 50;
   padding: 0.35rem 0.55rem;
   border-radius: 0.4rem;
-  background: #111827;
+  background: #2a2150;
   color: white;
   font-size: 0.75rem;
   font-weight: 500;
@@ -278,15 +316,15 @@
 }
 
 @media (max-width: 860px) {
-  .mobileMenuButton {
+  .mobileMenuButton.mobileMenuButton {
     display: inline-flex;
   }
 
-  .mobileCloseButton {
+  .mobileCloseButton.mobileCloseButton {
     display: inline-flex;
   }
 
-  .collapseButton {
+  .collapseButton.collapseButton {
     display: none;
   }
 
@@ -301,7 +339,7 @@
     position: fixed;
     inset: 0;
     z-index: 35;
-    background: rgba(17, 24, 39, 0.4);
+    background: rgba(42, 33, 80, 0.4);
     opacity: 0;
     pointer-events: none;
     transition: opacity 160ms ease;
@@ -327,15 +365,15 @@
 
   .collapsed .brandText,
   .collapsed .navLabel,
-  .collapsed .soonBadge {
+  .collapsed .knowledgeTitle,
+  .collapsed .knowledgeMeta,
+  .collapsed .uploadButton span {
     display: revert;
   }
 
   .collapsed .brand {
     flex: 1;
     justify-content: flex-start;
-    padding-left: 0.35rem;
-    padding-right: 0.35rem;
   }
 
   .collapsed .topRow {
@@ -345,12 +383,18 @@
 
   .collapsed .navItem {
     justify-content: flex-start;
-    padding-left: 0.75rem;
-    padding-right: 0.75rem;
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
   }
 
-  .collapsed .navActive {
-    box-shadow: inset 3px 0 0 var(--primary);
+  .collapsed .knowledgeCard {
+    align-items: stretch;
+    padding: 1rem 0.9rem;
+  }
+
+  .collapsed .uploadButton {
+    width: auto;
+    padding: 0.45rem 0.75rem;
   }
 
   .collapsed .navItem[data-tooltip]:hover::after,

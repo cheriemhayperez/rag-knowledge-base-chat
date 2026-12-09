@@ -1,27 +1,31 @@
 :root {
-  --bg: #f4f5f7;
+  --bg: #f7f5ff;
+  --bg-accent: #efeaff;
   --surface: #ffffff;
-  --surface-muted: #f8f9fb;
-  --border: #e6e8ec;
-  --border-strong: #d4d7de;
-  --text: #111827;
-  --text-muted: #6b7280;
-  --text-subtle: #9ca3af;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-soft: #eef2ff;
-  --primary-ring: rgba(79, 70, 229, 0.18);
+  --surface-muted: #f4f1ff;
+  --border: #e7e2f5;
+  --border-strong: #d5cef0;
+  --text: #2a2150;
+  --text-muted: #6b6488;
+  --text-subtle: #9a93b5;
+  --primary: #7c3aed;
+  --primary-strong: #6d28d9;
+  --primary-hover: #5b21b6;
+  --primary-soft: #f0e9ff;
+  --primary-ring: rgba(124, 58, 237, 0.18);
+  --gradient-start: #8b5cf6;
+  --gradient-end: #6366f1;
   --success: #059669;
   --success-soft: #ecfdf5;
   --success-border: #a7f3d0;
   --danger: #dc2626;
   --danger-soft: #fef2f2;
   --danger-border: #fecaca;
-  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
-  --shadow-md: 0 8px 24px rgba(17, 24, 39, 0.06);
-  --radius: 12px;
-  --radius-sm: 8px;
-  --sidebar-width: 260px;
+  --shadow-sm: 0 1px 2px rgba(42, 33, 80, 0.05);
+  --shadow-md: 0 10px 28px rgba(79, 70, 229, 0.1);
+  --radius: 16px;
+  --radius-sm: 12px;
+  --sidebar-width: 280px;
   --sidebar-collapsed-width: 76px;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
     Segoe UI, Roboto, Helvetica, Arial, sans-serif;
@@ -54,7 +58,8 @@ a {
 }
 
 button,
-input {
+input,
+textarea {
   font: inherit;
   font-family: inherit;
 }
@@ -79,10 +84,17 @@ code {
 }
 
 .app-main {
+  position: relative;
+  isolation: isolate;
   flex: 1;
   min-width: 0;
   min-height: 100vh;
-  padding: 2rem 2rem 3rem;
+  padding: 1.25rem 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 @media (max-width: 860px) {
