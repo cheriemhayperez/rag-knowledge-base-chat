@@ -1,5 +1,11 @@
 import { expect, test } from "../fixtures/test-fixtures.js";
 import { createSelectablePdf } from "../helpers/pdf.js";
+import {
+  LEAVE_POLICY_FILENAME,
+  LEAVE_POLICY_V2_FILENAME,
+  createLeavePolicyPdf,
+  createLeavePolicyV2Pdf,
+} from "../fixtures/rag-facts.js";
 import { TEST_BUSINESS_A, TEST_BUSINESS_B } from "../helpers/db.js";
 import { geminiMock } from "../mocks/state.mjs";
 import { ingestDocument } from "../../src/services/ingestDocument.js";
@@ -103,5 +109,39 @@ test.describe("retrieveChunks", () => {
       statusCode: 502,
       message: expect.stringMatching(/query embeddings/i),
     });
+  });
+
+  test("can retrieve both conflicting leave-policy documents in top-K", async () => {
+    await ingestDocument({
+      businessId: TEST_BUSINESS_A,
+      filename: LEAVE_POLICY_FILENAME,
+      fileType: "application/pdf",
+      data: createLeavePolicyPdf(),
+    });
+    await ingestDocument({
+      businessId: TEST_BUSINESS_A,
+      filename: LEAVE_POLICY_V2_FILENAME,
+      fileType: "application/pdf",
+      data: createLeavePolicyV2Pdf(),
+    });
+
+    const result = await retrieveChunks({
+      businessId: TEST_BUSINESS_A,
+      question: "What is the AcmeLeavePolicy AnnualLeaveAllowance?",
+      limit: 5,
+    });
+
+    const filenames = new Set(result.results.map((chunk) => chunk.filename));
+    expect(filenames.has(LEAVE_POLICY_FILENAME)).toBe(true);
+    expect(filenames.has(LEAVE_POLICY_V2_FILENAME)).toBe(true);
+
+    const leaveChunk = result.results.find(
+      (chunk) => chunk.filename === LEAVE_POLICY_FILENAME,
+    );
+    const leaveV2Chunk = result.results.find(
+      (chunk) => chunk.filename === LEAVE_POLICY_V2_FILENAME,
+    );
+    expect(leaveChunk?.content).toMatch(/eighteen days/i);
+    expect(leaveV2Chunk?.content).toMatch(/twenty two days/i);
   });
 });
