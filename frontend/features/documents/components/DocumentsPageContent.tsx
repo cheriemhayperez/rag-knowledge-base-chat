@@ -1,16 +1,17 @@
 "use client";
 
-import { DocumentList } from "@/components/DocumentList";
-import { Notice } from "@/components/Notice";
-import { UploadZone } from "@/components/UploadZone";
-import { useDocumentUpload } from "@/hooks/useDocumentUpload";
-import styles from "./page.module.css";
+import { Notice } from "@/components/ui";
+import { DocumentList } from "@/features/documents/components/DocumentList";
+import { UploadZone } from "@/features/documents/components/UploadZone";
+import { useDocumentUpload } from "@/features/documents/hooks/useDocumentUpload";
 
-export function DocumentsView() {
+export function DocumentsPageContent() {
   const {
     documents,
+    loadingList,
     uploading,
     error,
+    listError,
     success,
     activeFileName,
     businessConfigured,
@@ -22,11 +23,11 @@ export function DocumentsView() {
   return (
     <>
       {!businessConfigured ? (
-        <p className={styles.configError} role="alert">
+        <Notice variant="info">
           Set <code>NEXT_PUBLIC_BUSINESS_ID</code> in{" "}
           <code>frontend/.env.local</code> to an existing business UUID before
           uploading.
-        </p>
+        </Notice>
       ) : null}
 
       <UploadZone
@@ -48,7 +49,12 @@ export function DocumentsView() {
         </Notice>
       ) : null}
 
-      <DocumentList documents={documents} uploading={uploading} />
+      <DocumentList
+        documents={documents}
+        uploading={uploading}
+        loading={loadingList}
+        error={listError}
+      />
     </>
   );
 }

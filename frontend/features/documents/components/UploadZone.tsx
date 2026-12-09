@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { formatFileSize, validatePdfFile } from "@/utils/validation";
-import { Notice } from "./Notice";
+import { UploadIcon } from "@/components/icons";
+import { Notice, Spinner } from "@/components/ui";
+import {
+  DOCUMENTS_COPY,
+  VALIDATION_DISMISS_MS,
+} from "@/features/documents/constants";
+import { formatFileSize } from "@/utils/format";
+import { PDF_ACCEPT, validatePdfFile } from "@/utils/validation";
 import styles from "./UploadZone.module.css";
-
-const VALIDATION_DISMISS_MS = 5000;
 
 type UploadZoneProps = {
   disabled?: boolean;
@@ -134,33 +138,18 @@ export function UploadZone({
         }}
       >
         <div className={styles.icon} aria-hidden="true">
-          {uploading ? (
-            <span className={styles.spinner} />
-          ) : (
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 16V4" />
-              <path d="m7 9 5-5 5 5" />
-              <path d="M20 16v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2" />
-            </svg>
-          )}
+          {uploading ? <Spinner size="md" label="" /> : <UploadIcon />}
         </div>
 
         <p className={styles.dropTitle}>
-          {uploading ? "Uploading and indexing…" : "Drop your PDF here"}
+          {uploading
+            ? DOCUMENTS_COPY.uploadingTitle
+            : DOCUMENTS_COPY.dropTitle}
         </p>
         <p id={`${inputId}-hint`} className={styles.dropHint}>
           {uploading && (activeFileName || selectedPreview?.name)
             ? activeFileName || selectedPreview?.name
-            : "PDF only · Max 10 MB · Selectable text recommended"}
+            : DOCUMENTS_COPY.dropHint}
         </p>
 
         <label
@@ -168,13 +157,15 @@ export function UploadZone({
           htmlFor={inputId}
           aria-disabled={!isInteractive}
         >
-          {uploading ? "Uploading…" : "Browse files"}
+          {uploading
+            ? DOCUMENTS_COPY.browsingBusyLabel
+            : DOCUMENTS_COPY.browseLabel}
         </label>
         <input
           id={inputId}
           className={styles.fileInput}
           type="file"
-          accept="application/pdf,.pdf"
+          accept={PDF_ACCEPT}
           disabled={!isInteractive}
           aria-describedby={`${inputId}-hint`}
           onChange={(event) => {

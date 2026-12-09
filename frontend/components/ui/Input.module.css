@@ -1,0 +1,116 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--text-muted);
+}
+
+.control {
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  line-height: 1.45;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background 140ms ease,
+    opacity 140ms ease;
+}
+
+.control:focus {
+  outline: none;
+}
+
+.control:focus-visible {
+  border-color: #c4b5fd;
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.control:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+  background: var(--surface-muted);
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--danger-border);
+}
+
+.control[aria-invalid="true"]:focus-visible {
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+
+.sm {
+  min-height: 2rem;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.md {
+  min-height: 2.4rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.9rem;
+}
+
+.lg {
+  min-height: 2.6rem;
+  padding: 0.55rem 0.95rem;
+  font-size: 0.95rem;
+}
+
+.bare {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.55rem 0.25rem;
+  min-height: 2.4rem;
+  max-height: 8rem;
+  resize: none;
+}
+
+.bare:focus,
+.bare:focus-visible {
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+.bare:disabled {
+  background: transparent;
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 5.5rem;
+}
+
+.hint,
+.error {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.hint {
+  color: var(--text-subtle);
+}
+
+.error {
+  color: var(--danger);
+}

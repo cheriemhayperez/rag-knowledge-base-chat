@@ -1,28 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ApiError, uploadDocument } from "@/lib/api/documents";
-import { getBusinessId } from "@/lib/config";
-import type { DocumentListItem } from "@/types/documents";
-
-const SUCCESS_DISMISS_MS = 4000;
-const API_ERROR_DISMISS_MS = 6000;
+import { uploadDocument } from "@/features/documents/api/documents";
+import {
+  API_ERROR_DISMISS_MS,
+  SUCCESS_DISMISS_MS,
+} from "@/features/documents/constants";
+import {
+  toDocumentListItem,
+  useDocuments,
+} from "@/features/documents/hooks/useDocuments";
+import { ApiError } from "@/lib/api/errors";
 
 export function useDocumentUpload() {
-  const [documents, setDocuments] = useState<DocumentListItem[]>([]);
+  const {
+    documents,
+    setDocuments,
+    loading: loadingList,
+    error: listError,
+    dismissError: dismissListError,
+    businessConfigured,
+  } = useDocuments();
+
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [activeFileName, setActiveFileName] = useState<string | null>(null);
   const uploadingRef = useRef(false);
   const mountedRef = useRef(true);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const businessConfigured = getBusinessId().length > 0;
-
   useEffect(() => {
     mountedRef.current = true;
-
     return () => {
       mountedRef.current = false;
       if (dismissTimerRef.current !== null) {
@@ -39,27 +48,20 @@ export function useDocumentUpload() {
     }
   }
 
-  function clearNotifications() {
-    clearDismissTimer();
-    setError(null);
-    setSuccess(null);
-  }
-
-  function scheduleDismiss(
-    kind: "success" | "error",
-    delayMs: number,
-  ) {
+  function scheduleDismiss(kind: "success" | "error", delayMs: number) {
     clearDismissTimer();
     dismissTimerRef.current = setTimeout(() => {
       dismissTimerRef.current = null;
       if (!mountedRef.current) {
         return;
       }
-
-      if (kind === "success") {
-        setSuccess(null);
-      } else {
-        setError(null);
+      switch (kind) {
+        case "success":
+          setSuccess(null);
+          break;
+        case "error":
+          setUploadError(null);
+          break;
       }
     }, delayMs);
   }
@@ -71,7 +73,8 @@ export function useDocumentUpload() {
 
   function dismissError() {
     clearDismissTimer();
-    setError(null);
+    setUploadError(null);
+    dismissListError();
   }
 
   async function upload(file: File) {
@@ -81,24 +84,30 @@ export function useDocumentUpload() {
 
     uploadingRef.current = true;
     setUploading(true);
-    clearNotifications();
+    clearDismissTimer();
+    setUploadError(null);
+    setSuccess(null);
+    dismissListError();
     setActiveFileName(file.name);
 
     try {
       const result = await uploadDocument(file);
-      const item: DocumentListItem = {
+      const item = toDocumentListItem({
         documentId: result.documentId,
         filename: result.filename,
         status: result.status,
         chunkCount: result.chunkCount,
         uploadedAt: new Date().toISOString(),
-      };
+      });
 
       if (!mountedRef.current) {
         return;
       }
 
-      setDocuments((current) => [item, ...current]);
+      setDocuments((current) => [
+        item,
+        ...current.filter((doc) => doc.documentId !== item.documentId),
+      ]);
       setSuccess(
         `Uploaded “${result.filename}” successfully (${result.chunkCount} chunks).`,
       );
@@ -107,11 +116,10 @@ export function useDocumentUpload() {
       if (!mountedRef.current) {
         return;
       }
-
       if (err instanceof ApiError || err instanceof Error) {
-        setError(err.message);
+        setUploadError(err.message);
       } else {
-        setError("Failed to upload document.");
+        setUploadError("Failed to upload document.");
       }
       scheduleDismiss("error", API_ERROR_DISMISS_MS);
     } finally {
@@ -123,10 +131,15 @@ export function useDocumentUpload() {
     }
   }
 
+  const error = uploadError ?? listError;
+
   return {
     documents,
+    loadingList,
     uploading,
     error,
+    listError,
+    uploadError,
     success,
     activeFileName,
     businessConfigured,
