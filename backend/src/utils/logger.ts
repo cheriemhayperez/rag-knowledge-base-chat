@@ -1,5 +1,3 @@
-/** Lightweight console logging — never log secrets, document text, or embeddings. */
-
 function pad(value: number): string {
   return String(value).padStart(2, "0");
 }

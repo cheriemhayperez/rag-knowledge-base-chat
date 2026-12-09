@@ -4,7 +4,6 @@ import { GoogleGenAI } from "@google/genai";
 export const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
 export const DEFAULT_EMBEDDING_DIMENSIONS = 768;
 
-/** Task types used with gemini-embedding-001 for RAG. */
 export type EmbeddingTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
 
 const ALLOWED_TASK_TYPES: ReadonlySet<EmbeddingTaskType> = new Set([

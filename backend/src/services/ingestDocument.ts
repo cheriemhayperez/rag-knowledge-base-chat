@@ -1,10 +1,8 @@
 import { pool } from "../config/database.js";
 import { chunkText } from "../utils/chunkText.js";
 import { extractTextFromPdfData } from "../utils/extractPdfText.js";
+import { assertUuid } from "../utils/uuid.js";
 import { embedTexts } from "./embeddings.js";
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export class IngestError extends Error {
   readonly statusCode: number;
@@ -33,14 +31,6 @@ export type IngestDocumentResult = {
   chunkCount: number;
 };
 
-function assertUuid(value: string, label: string): string {
-  const trimmed = value.trim();
-  if (!UUID_RE.test(trimmed)) {
-    throw new IngestError(`${label} must be a valid UUID`, 400);
-  }
-  return trimmed;
-}
-
 /** Format a float vector for pgvector: '[0.1,0.2,...]'::vector */
 function toVectorLiteral(values: number[]): string {
   return `[${values.join(",")}]`;
@@ -53,7 +43,7 @@ function toVectorLiteral(values: number[]): string {
 export async function ingestDocument(
   input: IngestDocumentInput,
 ): Promise<IngestDocumentResult> {
-  const businessId = assertUuid(input.businessId, "businessId");
+  const businessId = assertUuid(input.businessId, "businessId", IngestError);
 
   if (!Buffer.isBuffer(input.data) || input.data.length === 0) {
     throw new IngestError("PDF file is empty", 400);

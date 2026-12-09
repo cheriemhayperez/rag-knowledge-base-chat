@@ -1,8 +1,6 @@
 import { pool } from "../config/database.js";
+import { assertUuid as assertUuidValue } from "../utils/uuid.js";
 import { embedText } from "./embeddings.js";
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const DEFAULT_RETRIEVE_LIMIT = 5;
 export const MAX_RETRIEVE_LIMIT = 20;
@@ -22,6 +20,7 @@ export type RetrieveChunksInput = {
   businessId: string;
   question: string;
   limit?: number;
+  documentIds?: string[];
 };
 
 export type RetrievedChunk = {
@@ -50,11 +49,7 @@ type RetrieveRow = {
 };
 
 function assertUuid(value: string, label: string): string {
-  const trimmed = value.trim();
-  if (!UUID_RE.test(trimmed)) {
-    throw new RetrieveError(`${label} must be a valid UUID`, 400);
-  }
-  return trimmed;
+  return assertUuidValue(value, label, RetrieveError);
 }
 
 function resolveLimit(limit: number | undefined): number {
@@ -73,13 +68,33 @@ function resolveLimit(limit: number | undefined): number {
   return limit;
 }
 
+/**
+ * Empty / omitted documentIds means search all ready documents.
+ * Invalid UUIDs are rejected so callers cannot silently widen the filter.
+ */
+function resolveDocumentIds(documentIds: string[] | undefined): string[] | null {
+  if (documentIds === undefined || documentIds.length === 0) {
+    return null;
+  }
+
+  const unique = new Set<string>();
+  for (const value of documentIds) {
+    if (typeof value !== "string") {
+      throw new RetrieveError("documentIds must be an array of UUIDs", 400);
+    }
+    unique.add(assertUuid(value, "documentId"));
+  }
+  return [...unique];
+}
+
 function toVectorLiteral(values: number[]): string {
   return `[${values.join(",")}]`;
 }
 
 /**
  * Embed a question and return the top matching chunks for one business.
- * Filters by business_id and documents.status = 'ready' only.
+ * Filters by business_id and documents.status = 'ready'.
+ * Optional documentIds narrows retrieval; omit/empty searches all ready docs.
  */
 export async function retrieveChunks(
   input: RetrieveChunksInput,
@@ -91,6 +106,7 @@ export async function retrieveChunks(
     throw new RetrieveError("question must be a non-empty string", 400);
   }
   const limit = resolveLimit(input.limit);
+  const documentIds = resolveDocumentIds(input.documentIds);
 
   const businessResult = await pool.query<{ id: string }>(
     "SELECT id FROM businesses WHERE id = $1",
@@ -131,9 +147,14 @@ export async function retrieveChunks(
        AND d.business_id = $2::uuid
        AND d.status = 'ready'
        AND dc.embedding IS NOT NULL
+       AND (
+         $4::uuid[] IS NULL
+         OR cardinality($4::uuid[]) = 0
+         OR d.id = ANY($4::uuid[])
+       )
      ORDER BY dc.embedding <=> $1::vector ASC
      LIMIT $3`,
-    [toVectorLiteral(queryEmbedding), businessId, limit],
+    [toVectorLiteral(queryEmbedding), businessId, limit, documentIds],
   );
 
   const results: RetrievedChunk[] = result.rows.map((row) => ({

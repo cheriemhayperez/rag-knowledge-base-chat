@@ -2,6 +2,9 @@ import { geminiMock } from "./state.mjs";
 
 const DIMENSIONS = 768;
 
+const INSUFFICIENT_INFORMATION_ANSWER =
+  "I don't have enough information in the available documents to answer that question.";
+
 // Same tokens → similar vectors (enough for ranking tests).
 export function embeddingFromText(text, dimensions = DIMENSIONS) {
   const values = new Array(dimensions).fill(0);
@@ -50,30 +53,79 @@ function embedContents(contents) {
   ];
 }
 
-function defaultGenerate(args) {
-  const contents = String(args?.contents ?? "");
-  const contextMatch = contents.match(
-    /CONTEXT:\n([\s\S]*?)\n\nQUESTION:\n([\s\S]*)$/,
+function extractSection(contents, label) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = contents.match(
+    new RegExp(`${escaped}:\\n([\\s\\S]*?)(?=\\n[A-Z][A-Z0-9_ ()]+:\\n|$)`),
   );
-  const context = contextMatch?.[1]?.trim() ?? "";
-  const question = contextMatch?.[2]?.trim() ?? "";
-  const contextLine =
+  return match?.[1]?.trim() ?? "";
+}
+
+function extractContextChunkBodies(context) {
+  if (!context) {
+    return [];
+  }
+
+  const bodies = [];
+  const matches = context.matchAll(/\[\d+\][^\n]*\n([\s\S]*?)(?=\n\[\d+\]|$)/g);
+  for (const match of matches) {
+    const body = match[1]?.trim() ?? "";
+    if (body.length > 0) {
+      bodies.push(body);
+    }
+  }
+
+  if (bodies.length > 0) {
+    return bodies;
+  }
+
+  const fallbackLine =
     context
       .split("\n")
       .map((line) => line.trim())
-      .find((line) => line.length > 0 && !line.startsWith("[")) ?? context;
+      .find((line) => line.length > 0 && !line.startsWith("[")) ?? "";
 
-  if (!contextLine) {
-    return {
-      text: "I don't have enough information in the available documents to answer that question.",
-    };
+  return fallbackLine ? [fallbackLine] : [];
+}
+
+function groundedJson(payload) {
+  return {
+    text: JSON.stringify(payload),
+  };
+}
+
+/**
+ * Default generateContent mock for grounded chat prompts (accuracy stage).
+ * Chat expects JSON: { status, answer, supportingChunkIndexes }.
+ */
+function defaultGenerate(args) {
+  const contents = String(args?.contents ?? "");
+  const context = extractSection(contents, "CONTEXT");
+  const question =
+    extractSection(contents, "QUESTION") ||
+    extractSection(contents, "ORIGINAL QUESTION") ||
+    extractSection(contents, "RESOLVED QUESTION");
+
+  const chunkBodies = extractContextChunkBodies(context);
+  if (chunkBodies.length === 0) {
+    return groundedJson({
+      status: "insufficient",
+      answer: INSUFFICIENT_INFORMATION_ANSWER,
+      supportingChunkIndexes: [],
+    });
   }
 
-  return {
-    text: `Based on the documents, ${contextLine.slice(0, 240)}${
-      question ? ` (re: ${question.slice(0, 80)})` : ""
-    }`,
-  };
+  const contextSnippet = chunkBodies[0].slice(0, 240);
+  const questionSnippet = question.slice(0, 80);
+  const answer = questionSnippet
+    ? `${contextSnippet} (re: ${questionSnippet})`
+    : contextSnippet;
+
+  return groundedJson({
+    status: "answered",
+    answer,
+    supportingChunkIndexes: [1],
+  });
 }
 
 export class GoogleGenAI {
