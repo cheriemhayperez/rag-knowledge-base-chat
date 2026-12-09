@@ -1,15 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { ApiError } from "@/lib/api/errors";
+import { useEffect, useRef, useState } from "react";
 import { askQuestion } from "@/features/chat/api/chat";
-import { getBusinessId } from "@/lib/config";
 import type {
   AskQuestionOptions,
   ChatHistoryMessage,
   ChatMessage,
 } from "@/features/chat/types/chat";
 import { CLIENT_MAX_HISTORY_MESSAGES } from "@/features/chat/constants";
+import { ApiError } from "@/lib/api/errors";
+import { getBusinessId } from "@/lib/config";
 
 function createId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -33,17 +33,32 @@ export function useChat() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sendingRef = useRef(false);
+  const mountedRef = useRef(true);
+  const abortRef = useRef<AbortController | null>(null);
 
   const businessConfigured = getBusinessId().length > 0;
   const canSend = businessConfigured && !sending && draft.trim().length > 0;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abortRef.current?.abort();
+    };
+  }, []);
 
   function dismissError() {
     setError(null);
   }
 
   function clearConversation() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    sendingRef.current = false;
+    setSending(false);
     setMessages([]);
     setError(null);
+    setDraft("");
   }
 
   async function sendQuestion(
@@ -55,13 +70,16 @@ export function useChat() {
       return;
     }
 
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     sendingRef.current = true;
     setSending(true);
     setError(null);
     setDraft("");
 
-    const priorHistory =
-      options.messages ?? toHistoryPayload(messages);
+    const priorHistory = options.messages ?? toHistoryPayload(messages);
 
     const userMessage: ChatMessage = {
       id: createId(),
@@ -72,10 +90,17 @@ export function useChat() {
     setMessages((current) => [...current, userMessage]);
 
     try {
-      const result = await askQuestion(question, {
-        ...options,
-        messages: priorHistory,
-      });
+      const result = await askQuestion(
+        question,
+        {
+          ...options,
+          messages: priorHistory,
+        },
+        controller.signal,
+      );
+      if (!mountedRef.current || controller.signal.aborted) {
+        return;
+      }
       const supportingSources =
         result.answerStatus === "insufficient" ? [] : result.sources;
       const assistantMessage: ChatMessage = {
@@ -88,6 +113,12 @@ export function useChat() {
       };
       setMessages((current) => [...current, assistantMessage]);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (!mountedRef.current) {
+        return;
+      }
       setMessages((current) =>
         current.filter((message) => message.id !== userMessage.id),
       );
@@ -98,8 +129,13 @@ export function useChat() {
         setError("Failed to generate chat answer.");
       }
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       sendingRef.current = false;
-      setSending(false);
+      if (mountedRef.current) {
+        setSending(false);
+      }
     }
   }
 
