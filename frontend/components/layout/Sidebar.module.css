@@ -10,28 +10,7 @@
   border: 0;
 }
 
-.mobileMenuButton,
-.mobileCloseButton,
-.collapseButton {
-  appearance: none;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-muted);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.mobileMenuButton:hover,
-.mobileCloseButton:hover,
-.collapseButton:hover {
-  background: var(--surface-muted);
-  color: var(--text);
-}
-
-.mobileMenuButton {
+.mobileMenuButton.mobileMenuButton {
   display: none;
   position: fixed;
   top: 0.85rem;
@@ -42,10 +21,8 @@
   box-shadow: var(--shadow-sm);
 }
 
-.mobileCloseButton {
+.mobileCloseButton.mobileCloseButton {
   display: none;
-  width: 2.1rem;
-  height: 2.1rem;
   flex-shrink: 0;
 }
 
@@ -135,9 +112,8 @@
   margin-right: 0.2rem;
 }
 
-.collapseButton {
-  width: 2.1rem;
-  height: 2.1rem;
+.collapseButton.collapseButton {
+  display: inline-flex;
   flex-shrink: 0;
 }
 
@@ -340,15 +316,15 @@
 }
 
 @media (max-width: 860px) {
-  .mobileMenuButton {
+  .mobileMenuButton.mobileMenuButton {
     display: inline-flex;
   }
 
-  .mobileCloseButton {
+  .mobileCloseButton.mobileCloseButton {
     display: inline-flex;
   }
 
-  .collapseButton {
+  .collapseButton.collapseButton {
     display: none;
   }
 
