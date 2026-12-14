@@ -52,6 +52,20 @@ export function applyTestEnv(): void {
   process.env.GEMINI_EMBEDDING_DIMENSIONS = "768";
   process.env.GEMINI_CHAT_MODEL =
     process.env.GEMINI_CHAT_MODEL?.trim() || "gemini-3.5-flash-lite";
+  process.env.AUTH0_DOMAIN =
+    process.env.AUTH0_DOMAIN?.trim() || "knowledgebasechat-test.local";
+  process.env.AUTH0_AUDIENCE =
+    process.env.AUTH0_AUDIENCE?.trim() || "https://knowledgebasechat-api-test";
+  process.env.AUTH0_ISSUER_BASE_URL =
+    process.env.AUTH0_ISSUER_BASE_URL?.trim() ||
+    "https://knowledgebasechat-test.local/";
+  process.env.AUTH0_CLAIM_NAMESPACE =
+    process.env.AUTH0_CLAIM_NAMESPACE?.trim() ||
+    process.env.AUTH0_AUDIENCE.trim();
+  process.env.APP_BASE_URL =
+    process.env.APP_BASE_URL?.trim() || "http://127.0.0.1:3000";
+  process.env.CORS_ORIGINS =
+    process.env.CORS_ORIGINS?.trim() || process.env.APP_BASE_URL;
   process.env.NODE_ENV = "test";
 }
 

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useMembership } from "@/features/auth/hooks/useMembership";
 import { listDocuments } from "@/features/documents/api/documents";
 import type { DocumentListItem } from "@/features/documents/types/documents";
 import { ApiError } from "@/lib/api/errors";
-import { getBusinessId } from "@/lib/config";
 
 export function toDocumentListItem(input: {
   documentId: string;
@@ -24,12 +24,15 @@ export function toDocumentListItem(input: {
 }
 
 export function useDocuments() {
+  const { selected, loading: membershipLoading } = useMembership();
+  const businessId = selected?.businessId ?? "";
+  const businessConfigured = businessId.length > 0;
+
   const [documents, setDocuments] = useState<DocumentListItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const mountedRef = useRef(true);
-  const businessConfigured = getBusinessId().length > 0;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -39,10 +42,10 @@ export function useDocuments() {
   }, []);
 
   const reload = useCallback(async () => {
-    if (!businessConfigured) {
+    if (!businessConfigured || membershipLoading) {
       setDocuments([]);
       setLoading(false);
-      setLoaded(true);
+      setLoaded(!membershipLoading);
       setError(null);
       return;
     }
@@ -81,13 +84,16 @@ export function useDocuments() {
         setLoaded(true);
       }
     }
-  }, [businessConfigured]);
+  }, [businessConfigured, businessId, membershipLoading]);
 
   useEffect(() => {
     let cancelled = false;
     const controller = new AbortController();
 
     async function load() {
+      if (membershipLoading) {
+        return;
+      }
       if (!businessConfigured) {
         if (!cancelled && mountedRef.current) {
           setDocuments([]);
@@ -101,7 +107,9 @@ export function useDocuments() {
       setLoading(true);
       setError(null);
       try {
-        const result = await listDocuments(controller.signal);
+        const result = await listDocuments({
+          signal: controller.signal,
+        });
         if (cancelled || !mountedRef.current) {
           return;
         }
@@ -142,7 +150,7 @@ export function useDocuments() {
       cancelled = true;
       controller.abort();
     };
-  }, [businessConfigured]);
+  }, [businessConfigured, businessId, membershipLoading]);
 
   function dismissError() {
     setError(null);
@@ -155,10 +163,11 @@ export function useDocuments() {
   return {
     documents,
     setDocuments,
-    loading,
-    loaded,
+    loading: membershipLoading || loading,
+    loaded: !membershipLoading && loaded,
     error,
     dismissError,
+    businessId,
     businessConfigured,
     readyCount,
     reload,

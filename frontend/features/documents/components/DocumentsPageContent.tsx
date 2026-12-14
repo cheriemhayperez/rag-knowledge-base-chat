@@ -24,9 +24,7 @@ export function DocumentsPageContent() {
     <>
       {!businessConfigured ? (
         <Notice variant="info">
-          Set <code>NEXT_PUBLIC_BUSINESS_ID</code> in{" "}
-          <code>frontend/.env.local</code> to an existing business UUID before
-          uploading.
+          No company membership yet. Sign in with an invited account.
         </Notice>
       ) : null}
 

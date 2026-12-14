@@ -1,6 +1,5 @@
 import { fetchJson } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
-import { getApiBaseUrl, getBusinessId } from "@/lib/config";
+import { getApiBaseUrl } from "@/lib/config";
 import type {
   AskQuestionOptions,
   ChatAnswerResult,
@@ -58,15 +57,7 @@ export async function askQuestion(
   options: AskQuestionOptions = {},
   signal?: AbortSignal,
 ): Promise<ChatAnswerResult> {
-  const businessId = getBusinessId();
-  if (!businessId) {
-    throw new ApiError(
-      "NEXT_PUBLIC_BUSINESS_ID is not configured. Add a businesses.id UUID to frontend/.env.local.",
-      400,
-    );
-  }
-
-  const payload: Record<string, unknown> = { businessId, question };
+  const payload: Record<string, unknown> = { question };
   if (options.documentIds && options.documentIds.length > 0) {
     payload.documentIds = options.documentIds;
   }
@@ -78,7 +69,9 @@ export async function askQuestion(
     `${getApiBaseUrl()}/api/chat`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+      },
       body: JSON.stringify(payload),
       signal,
       errorFallback: "Failed to generate chat answer",

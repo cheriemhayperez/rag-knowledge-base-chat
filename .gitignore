@@ -8,6 +8,8 @@ node_modules/
 !**/.env.example
 !.env.test.example
 !**/.env.test.example
+**/.env.local
+**/.env.test.local
 
 # Build / output
 dist/

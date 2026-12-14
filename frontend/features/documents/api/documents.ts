@@ -1,21 +1,9 @@
 import { fetchJson } from "@/lib/api/client";
-import { ApiError } from "@/lib/api/errors";
-import { getApiBaseUrl, getBusinessId } from "@/lib/config";
+import { getApiBaseUrl } from "@/lib/config";
 import type {
   ListDocumentsResult,
   UploadDocumentResult,
 } from "@/features/documents/types/documents";
-
-function requireBusinessId(): string {
-  const businessId = getBusinessId();
-  if (!businessId) {
-    throw new ApiError(
-      "NEXT_PUBLIC_BUSINESS_ID is not configured. Add a businesses.id UUID to frontend/.env.local.",
-      400,
-    );
-  }
-  return businessId;
-}
 
 function isUploadDocumentResult(body: unknown): body is UploadDocumentResult {
   if (!body || typeof body !== "object") {
@@ -60,17 +48,14 @@ function isListDocumentsResult(body: unknown): body is ListDocumentsResult {
   });
 }
 
-export async function listDocuments(
-  signal?: AbortSignal,
-): Promise<ListDocumentsResult> {
-  const businessId = requireBusinessId();
-  const url = new URL(`${getApiBaseUrl()}/api/documents`);
-  url.searchParams.set("businessId", businessId);
-
+export async function listDocuments(options?: {
+  signal?: AbortSignal;
+}): Promise<ListDocumentsResult> {
   return fetchJson(
-    url.toString(),
+    `${getApiBaseUrl()}/api/documents`,
     {
-      signal,
+      signal: options?.signal,
+      headers: { Accept: "application/json" },
       errorFallback: "Failed to list documents",
       invalidFallback: "Unexpected document list response from the server.",
     },
@@ -80,19 +65,20 @@ export async function listDocuments(
 
 export async function uploadDocument(
   file: File,
-  signal?: AbortSignal,
+  options?: {
+    signal?: AbortSignal;
+  },
 ): Promise<UploadDocumentResult> {
-  const businessId = requireBusinessId();
   const formData = new FormData();
-  formData.append("businessId", businessId);
   formData.append("file", file);
 
   return fetchJson(
     `${getApiBaseUrl()}/api/documents/upload`,
     {
       method: "POST",
+      headers: { Accept: "application/json" },
       body: formData,
-      signal,
+      signal: options?.signal,
       errorFallback: "Failed to upload document",
       invalidFallback: "Unexpected upload response from the server.",
     },

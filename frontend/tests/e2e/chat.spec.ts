@@ -286,11 +286,14 @@ test.describe("AI chat", () => {
     await chatPage.expectAnswerMatching(/Employees accrue 1\.25 days/i);
 
     expect(bodies.length).toBe(2);
-    const first = bodies[0] as { messages?: unknown };
+    const first = bodies[0] as { messages?: unknown; businessId?: unknown };
     const second = bodies[1] as {
       question: string;
       messages: Array<{ role: string; content: string }>;
+      businessId?: unknown;
     };
+    expect(first.businessId).toBeUndefined();
+    expect(second.businessId).toBeUndefined();
     expect(first.messages === undefined || first.messages === null).toBeTruthy();
     expect(second.question).toBe("How much monthly?");
     expect(second.messages).toEqual([

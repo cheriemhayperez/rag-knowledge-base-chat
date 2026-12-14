@@ -44,9 +44,7 @@ export function ChatContainer() {
     <>
       {!businessConfigured ? (
         <Notice variant="info" className={styles.configBanner}>
-          Set <code>NEXT_PUBLIC_BUSINESS_ID</code> in{" "}
-          <code>frontend/.env.local</code> to an existing business UUID before
-          chatting.
+          No company membership yet. Sign in with an invited account.
         </Notice>
       ) : null}
 
