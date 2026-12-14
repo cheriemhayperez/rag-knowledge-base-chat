@@ -12,22 +12,38 @@ import {
   DocumentsNavIcon,
   MenuIcon,
   SettingsNavIcon,
+  TeamNavIcon,
   UserAvatarIcon,
 } from "@/components/icons";
 import { Button } from "@/components/ui";
+import { useMembership } from "@/features/auth";
 import styles from "./Sidebar.module.css";
 
 type NavItem = {
   href: string;
   label: string;
   status: "live" | "soon";
-  icon: "documents" | "chat" | "settings";
+  icon: "documents" | "chat" | "settings" | "team";
+  permission?: "accessTeam" | "accessChat" | "accessDocuments" | "accessSettings";
 };
 
 const navItems: NavItem[] = [
   { href: "/chat", label: "Chat", status: "live", icon: "chat" },
   { href: "/documents", label: "Documents", status: "live", icon: "documents" },
-  { href: "#", label: "Settings", status: "soon", icon: "settings" },
+  {
+    href: "/team",
+    label: "Team & Permissions",
+    status: "live",
+    icon: "team",
+    permission: "accessTeam",
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    status: "soon",
+    icon: "settings",
+    permission: "accessSettings",
+  },
 ];
 
 function NavIcon({ name }: { name: NavItem["icon"] }) {
@@ -36,6 +52,8 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
       return <DocumentsNavIcon />;
     case "chat":
       return <ChatNavIcon />;
+    case "team":
+      return <TeamNavIcon />;
     case "settings":
       return <SettingsNavIcon />;
   }
@@ -46,10 +64,23 @@ export function Sidebar() {
   const labelId = useId();
   const userMenuId = useId();
   const { user, isLoading } = useUser();
+  const membership = useMembership();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (!item.permission) return true;
+    // Hide role-gated items until membership is known.
+    if (membership.loading) {
+      return (
+        item.permission !== "accessTeam" &&
+        item.permission !== "accessSettings"
+      );
+    }
+    return membership.can(item.permission);
+  });
 
   const displayName =
     user?.name?.trim() ||
@@ -205,7 +236,7 @@ export function Sidebar() {
         </div>
 
         <nav className={styles.nav} aria-label="Workspace">
-          {navItems.map((item) => {
+          {visibleNavItems.map((item) => {
             const tooltip =
               item.status === "soon" ? `${item.label} (Coming soon)` : item.label;
 
