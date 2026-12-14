@@ -1,9 +1,6 @@
 import { createSelectablePdf } from "../helpers/pdf.js";
 
-/**
- * Shared RAG fact strings for mocked Playwright tests.
- * Keep Phase 1 eval PDFs under eval/fixtures/ untouched.
- */
+/** Shared RAG fact strings for mocked Playwright tests. */
 
 export const LEAVE_POLICY_FILENAME = "leave-policy.pdf";
 export const LEAVE_POLICY_V2_FILENAME = "leave-policy-v2.pdf";

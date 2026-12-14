@@ -46,7 +46,6 @@ Thumbs.db
 tmp/
 temp/
 *.pdf
-!docs/**/*.pdf
 
 # Keys / certs
 *.pem

@@ -1,8 +1,5 @@
 import { MAX_PDF_BYTES } from "@/lib/config";
 
-/** Kept for older imports; prefer `@/utils/format`. */
-export { formatFileSize } from "@/utils/format";
-
 export const PDF_ACCEPT = "application/pdf,.pdf";
 
 export function isPdfFile(file: File): boolean {
