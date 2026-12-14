@@ -1,8 +1,16 @@
+import "dotenv/config";
 import { createApp } from "./app.js";
+import {
+  assertBackendSecretsPresent,
+  getNodeEnv,
+  getPort,
+} from "./config/env.js";
 import { formatTimestamp } from "./utils/logger.js";
 
-const port = Number(process.env.PORT) || 4000;
-const environment = process.env.NODE_ENV?.trim() || "development";
+assertBackendSecretsPresent();
+
+const port = getPort();
+const environment = getNodeEnv();
 const serverUrl = `http://localhost:${port}`;
 const app = createApp();
 
