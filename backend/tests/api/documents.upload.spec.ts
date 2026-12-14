@@ -1,5 +1,4 @@
 import { expect, test } from "../fixtures/test-fixtures.js";
-import { createApp } from "../../src/app.js";
 import { withTestServer } from "../helpers/http.js";
 import {
   createEmptyBuffer,
@@ -13,13 +12,17 @@ import {
   countChunksForBusiness,
 } from "../helpers/db.js";
 import { MAX_PDF_UPLOAD_BYTES } from "../fixtures/constants.js";
+import {
+  authHeaders,
+  createTestApp,
+  TEST_AUTH_SUB_A,
+} from "../helpers/auth.js";
 import { geminiMock } from "../mocks/state.mjs";
 
 test.describe("POST /api/documents/upload", () => {
   test("accepts a valid PDF and stores chunks", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
-      form.append("businessId", TEST_BUSINESS_A);
       form.append(
         "file",
         new Blob(
@@ -35,6 +38,7 @@ test.describe("POST /api/documents/upload", () => {
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
         body: form,
       });
       const body = await response.json();
@@ -56,9 +60,8 @@ test.describe("POST /api/documents/upload", () => {
   });
 
   test("rejects unsupported file types", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
-      form.append("businessId", TEST_BUSINESS_A);
       form.append(
         "file",
         new Blob(["hello"], { type: "text/plain" }),
@@ -67,6 +70,7 @@ test.describe("POST /api/documents/upload", () => {
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
         body: form,
       });
       const body = await response.json();
@@ -77,8 +81,8 @@ test.describe("POST /api/documents/upload", () => {
     });
   });
 
-  test("rejects a missing businessId", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+  test("rejects spoofed businessId for a single-membership user with 403", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
       form.append(
         "file",
@@ -88,22 +92,46 @@ test.describe("POST /api/documents/upload", () => {
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A, {
+          businessId: "33333333-3333-4333-8333-333333333333",
+        }),
         body: form,
       });
       const body = await response.json();
 
-      expect(response.status).toBe(400);
-      expect(body.error).toMatch(/businessId is required/i);
+      expect(response.status).toBe(403);
+      expect(body.error).toMatch(/Forbidden|No business/i);
+    });
+  });
+
+  test("uses authenticated membership when client businessId is omitted", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob([createSelectablePdf()], { type: "application/pdf" }),
+        "sample.pdf",
+      );
+
+      const response = await fetch(`${baseUrl}/api/documents/upload`, {
+        method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
+        body: form,
+      });
+      const body = await response.json();
+
+      expect(response.status).toBe(201);
+      expect(body.businessId).toBe(TEST_BUSINESS_A);
     });
   });
 
   test("rejects a missing file", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
-      form.append("businessId", TEST_BUSINESS_A);
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
         body: form,
       });
       const body = await response.json();
@@ -114,9 +142,8 @@ test.describe("POST /api/documents/upload", () => {
   });
 
   test("rejects empty PDF files", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
-      form.append("businessId", TEST_BUSINESS_A);
       form.append(
         "file",
         new Blob([createEmptyBuffer()], { type: "application/pdf" }),
@@ -125,6 +152,7 @@ test.describe("POST /api/documents/upload", () => {
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
         body: form,
       });
       const body = await response.json();
@@ -135,9 +163,8 @@ test.describe("POST /api/documents/upload", () => {
   });
 
   test("rejects invalid PDF bytes", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
-      form.append("businessId", TEST_BUSINESS_A);
       form.append(
         "file",
         new Blob([createInvalidPdfBytes()], { type: "application/pdf" }),
@@ -146,6 +173,7 @@ test.describe("POST /api/documents/upload", () => {
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
         body: form,
       });
       const body = await response.json();
@@ -159,9 +187,8 @@ test.describe("POST /api/documents/upload", () => {
     const oversized = createOversizedPdfBytes(MAX_PDF_UPLOAD_BYTES);
     expect(oversized.length).toBe(MAX_PDF_UPLOAD_BYTES + 1);
 
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
-      form.append("businessId", TEST_BUSINESS_A);
       form.append(
         "file",
         new Blob([oversized], { type: "application/pdf" }),
@@ -170,6 +197,7 @@ test.describe("POST /api/documents/upload", () => {
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
         body: form,
       });
       const body = await response.json();
@@ -184,9 +212,8 @@ test.describe("POST /api/documents/upload", () => {
     const boundary = createPdfOfExactSize(MAX_PDF_UPLOAD_BYTES);
     expect(boundary.length).toBe(MAX_PDF_UPLOAD_BYTES);
 
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
-      form.append("businessId", TEST_BUSINESS_A);
       form.append(
         "file",
         new Blob([boundary], { type: "application/pdf" }),
@@ -195,6 +222,7 @@ test.describe("POST /api/documents/upload", () => {
 
       const response = await fetch(`${baseUrl}/api/documents/upload`, {
         method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
         body: form,
       });
       const body = await response.json();

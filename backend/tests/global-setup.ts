@@ -6,7 +6,9 @@ import {
   MOCK_GEMINI_API_KEY,
   TEST_BUSINESS_A,
   TEST_BUSINESS_B,
+  TEST_BUSINESS_UM,
 } from "./fixtures/constants.js";
+import { ensureExpandedAuthSchema } from "./helpers/auth-schema.js";
 import {
   assertTestDatabaseAllowed,
   getTestDatabaseUrl,
@@ -33,25 +35,22 @@ async function tableExists(
   return Boolean(result.rows[0]?.exists);
 }
 
-async function ensureSchema(client: pg.Client): Promise<void> {
-  const required = ["businesses", "documents", "document_chunks"] as const;
+async function applyMigrationIfNeeded(
+  client: pg.Client,
+  filename: string,
+  requiredTables: readonly string[],
+): Promise<void> {
   const missing: string[] = [];
-  for (const table of required) {
+  for (const table of requiredTables) {
     if (!(await tableExists(client, table))) {
       missing.push(table);
     }
   }
-
   if (missing.length === 0) {
-    await client.query("CREATE EXTENSION IF NOT EXISTS vector");
     return;
   }
 
-  const migrationPath = path.join(
-    backendRoot,
-    "migrations",
-    "001_initial_schema.sql",
-  );
+  const migrationPath = path.join(backendRoot, "migrations", filename);
   const sql = readFileSync(migrationPath, "utf8");
   try {
     await client.query(sql);
@@ -62,13 +61,23 @@ async function ensureSchema(client: pg.Client): Promise<void> {
     );
   }
 
-  for (const table of required) {
+  for (const table of requiredTables) {
     if (!(await tableExists(client, table))) {
       throw new Error(
-        `Schema init incomplete: public.${table} is still missing after migration.`,
+        `Schema init incomplete: public.${table} is still missing after ${filename}.`,
       );
     }
   }
+}
+
+async function ensureSchema(client: pg.Client): Promise<void> {
+  await client.query("CREATE EXTENSION IF NOT EXISTS vector");
+  await applyMigrationIfNeeded(client, "001_initial_schema.sql", [
+    "businesses",
+    "documents",
+    "document_chunks",
+  ]);
+  await ensureExpandedAuthSchema(client);
 }
 
 async function ensureBusinesses(client: pg.Client): Promise<void> {
@@ -76,9 +85,10 @@ async function ensureBusinesses(client: pg.Client): Promise<void> {
     `INSERT INTO businesses (id, name, slug)
      VALUES
        ($1, 'Acme Test', 'acme-test'),
-       ($2, 'Other Co', 'other-co')
+       ($2, 'Other Co', 'other-co'),
+       ($3, 'User Mgmt Isolated', 'user-mgmt-isolated')
      ON CONFLICT (id) DO NOTHING`,
-    [TEST_BUSINESS_A, TEST_BUSINESS_B],
+    [TEST_BUSINESS_A, TEST_BUSINESS_B, TEST_BUSINESS_UM],
   );
 }
 
