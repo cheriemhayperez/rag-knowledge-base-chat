@@ -4,8 +4,7 @@ Multi-business AI Knowledge Base Chat using Retrieval-Augmented Generation (RAG)
 
 Businesses upload documentation into an isolated knowledge base. Users ask questions in chat and receive AI answers grounded in those documents, with retrieved chunk context as sources.
 
-Early-stage portfolio project: PDF ingestion, vector retrieval,
-LLM answer generation, document upload UI, and AI chat UI are implemented.
+Portfolio project with PDF ingestion, vector retrieval, LLM answers, Auth0 login, RBAC (owner/admin/member), team invitations, and tenant isolation.
 
 ## Problem
 
@@ -17,262 +16,164 @@ Company knowledge is often trapped in PDFs and internal docs. Manual search is s
 |-------|--------|
 | Frontend | Next.js 15 (App Router), React 19, TypeScript |
 | Backend | Node.js, Express, TypeScript |
+| Auth | Auth0 (session cookie on Next.js; API JWT Bearer to Express) |
+| Email | Resend (invitation delivery) |
 | Database | Neon PostgreSQL + pgvector |
 | Document text | `pdf-parse` (selectable-text PDFs; no OCR) |
-| Embeddings / LLM | Google Gemini via `@google/genai` (embed `gemini-embedding-001`; chat `gemini-3.5-flash-lite` via `GEMINI_CHAT_MODEL`) |
+| Embeddings / LLM | Google Gemini via `@google/genai` |
 
-Two independent apps (`frontend/`, `backend/`)
+Two independent apps (`frontend/`, `backend/`).
 
 ## Architecture
 
 ```
-User → Frontend (Next.js) — document upload + AI chat UI
-         → REST → Backend (Express)
-                     → POST /api/documents/upload
-                     → PDF extract → chunk text → embed (RETRIEVAL_DOCUMENT, 768-dim)
-                     → Neon transaction: documents + document_chunks
-                     → POST /api/retrieve
-                     → embed question (RETRIEVAL_QUERY) → pgvector cosine search
-                     → POST /api/chat
-                     → retrieveChunks → Gemini generateContent → grounded answer + sources
+Browser
+  │  Auth0 login → HttpOnly session cookie (Next.js)
+  ▼
+Next.js frontend
+  • Pages, middleware, AuthGuard / RBAC UI
+  • getAccessToken() → Authorization: Bearer <JWT>
+  • Server BFF (invite accept) uses Axios + Auth0 interceptor
+  ▼
+Express backend
+  • Verify JWT (Auth0 JWKS)
+  • Resolve membership / tenant / role
+  • Documents, chat, retrieve, users, invitations
+  ▼
+Neon Postgres + Gemini
 ```
+
+**Auth split:** cookie = logged into the website; Bearer JWT = authorized to call the API. Express does not use the Auth0 session cookie.
 
 ## RAG workflow
 
 | Step | Status |
 |------|--------|
-| 1. Upload PDF | API implemented (`POST /api/documents/upload`) |
-| 2. Extract selectable text | Utility implemented |
-| 3. Split into overlapping chunks | Utility implemented |
-| 4. Create embeddings (`gemini-embedding-001`, 768-dim) | Service implemented |
-| 5. Store vectors in `document_chunks` | Implemented (single DB transaction) |
-| 6. Retrieve similar chunks | API implemented (`POST /api/retrieve`) |
-| 7. LLM answer with citations | API implemented (`POST /api/chat`) |
+| 1. Upload PDF | Implemented (`POST /api/documents/upload`) |
+| 2. Extract selectable text | Implemented |
+| 3. Split into overlapping chunks | Implemented |
+| 4. Create embeddings (`gemini-embedding-001`, 768-dim) | Implemented |
+| 5. Store vectors in `document_chunks` | Implemented |
+| 6. Retrieve similar chunks | Implemented (`POST /api/retrieve`) |
+| 7. LLM answer with citations | Implemented (`POST /api/chat`) |
 
 ## Implemented
 
-- Frontend document upload UI (`/documents`)
-  - PDF upload with validation and notifications
-  - Session-based upload list
-  - Responsive sidebar navigation
-- Frontend AI chat UI (`/chat`)
-  - Session message history, loading/error/retry, and API source citations
-  - Uses existing `POST /api/chat` (no duplicated retrieval/Gemini logic in the browser)
-- Express `/health` endpoint
-- Neon connection helper (`backend/src/config/database.ts`)
-- Initial DB schema on Neon: `businesses`, `documents`, `document_chunks`
-- pgvector enabled; embeddings column `VECTOR(768)`; HNSW index created
-- PDF text extraction (`backend/src/utils/extractPdfText.ts`)
-- Text chunking (`backend/src/utils/chunkText.ts`; defaults 2000 / 200 overlap)
-- Gemini embedding service (`backend/src/services/embeddings.ts`)
-  - `embedText()` / `embedTexts()` via `@google/genai`
-  - Model `gemini-embedding-001`, 768 dimensions (must match `document_chunks.embedding vector(768)`)
-  - L2-normalized vectors
-  - Task types: `RETRIEVAL_DOCUMENT` (chunks), `RETRIEVAL_QUERY` (questions)
-- Document ingestion API (`POST /api/documents/upload`)
-  - Multipart fields: `businessId` (existing `businesses.id` UUID), `file` (PDF only, max 10 MB)
-  - Pipeline: extract → chunk → `embedTexts(..., "RETRIEVAL_DOCUMENT")` → one Neon transaction
-  - Saves `documents` (`status: ready`) and all `document_chunks` with embeddings
-  - `businessId` is a temporary testing selector — not authentication or authorization
-- Vector retrieval API (`POST /api/retrieve`)
-  - JSON: `businessId` (required), `question` (required), `limit` (optional; default 5, max 20)
-  - Embeds the question with `embedText(..., "RETRIEVAL_QUERY")`
-  - pgvector cosine similarity search over `document_chunks`
-  - Filters by `business_id` and `documents.status = 'ready'`
-  - Returns `chunkId`, `documentId`, `filename`, `chunkIndex`, `content`, `similarity`
-  - `businessId` is a temporary testing selector — not authentication or authorization
-- RAG chat API (`POST /api/chat`)
-  - JSON: `businessId` (required), `question` (required), `limit` (optional; default 5, max 20)
-  - Reuses `retrieveChunks` for tenant-scoped retrieval (no separate unscoped chunk query)
-  - Generates a grounded answer with Gemini `generateContent` (`GEMINI_CHAT_MODEL`, default `gemini-3.5-flash-lite`)
-  - Embedding model stays separate (`gemini-embedding-001`)
-  - If retrieval returns no chunks, returns a fixed insufficient-information answer without calling Gemini
-  - If chunks are returned but the context does not support an answer, the model is instructed to say so rather than invent facts
-  - Returns `answer` plus `sources` with `chunkId`, `documentId`, `filename`, `chunkIndex`, `similarity` (no raw chunk `content`)
-  - Chat client uses SDK `httpOptions.retryOptions` for temporary HTTP errors (408, 429, 500, 502, 503, 504; up to 4 attempts)
-  - Validation/errors align with retrieve: 400 invalid input, 404 unknown business, 502 Gemini failures (generic client message)
-  - `businessId` is a temporary testing selector — not authentication or authorization
-- Backend request logging (`backend/src/utils/logger.ts`)
-  - Startup banner with environment and server URL
-  - Per-request method/path, stage INFO lines, final status and duration
-  - Does not log API keys, prompts, document contents, or embeddings
+- Auth0 login / logout and Next.js middleware session protection
+- Safe `returnTo` sanitization (blocks open redirects and invite tokens in Auth0 state)
+- Bearer access tokens on Express APIs (`fetchJson` in the browser; server Axios interceptor for BFF)
+- RBAC: exactly three roles — `owner`, `admin`, `member` (staff = member; UI may say “Member (staff)”)
+- One user belongs to **one company only** (DB unique on `business_memberships.user_id`; invite accept returns 409 if already elsewhere)
+- Team & Permissions (`/team`): invite, resend, cancel, revoke, reactivate
+- Invitation redeem / accept handoff (HttpOnly redeem cookie + BFF)
+- Tenant isolation and last-active-owner protection (no business switcher)
+- Document upload UI (`/documents`) and AI chat UI (`/chat`)
+- Gemini embeddings + grounded chat; Neon + pgvector schema
 
 ## Planned
 
-- Auth and business memberships
-- Durable PDF file storage (disk/object storage)
+- In-app business switcher (multi-membership UX)
+- Durable PDF object storage
 - OCR for scanned PDFs (out of scope for v1)
+- Production CORS lockdown / rate limiting polish (see Security)
 
 ## Project structure
 
 ```
 KnowledgeBaseChat/
   README.md
-  .gitignore
-  frontend/
-    app/
-      documents/
-        DocumentsView.tsx
-        page.tsx
-        page.module.css
-      layout.tsx
-      page.tsx
-      globals.css
-    components/
-    hooks/
-    lib/
-    types/
-    utils/
-    package.json
-  backend/
-    .env.example
-    .env.test.example
-    package.json
-    playwright.config.ts
-    migrations/
-      001_initial_schema.sql
-    src/…
-    tests/
-      api/
-      service/
-      unit/
-      fixtures/
-      helpers/
-      mocks/
-      README.md
-  frontend/
-    playwright.config.ts
-    tests/
-      e2e/
-      fixtures/
-      pages/
+  frontend/          # Next.js app, Auth0, Team UI, Playwright e2e
+  backend/           # Express API, Auth0 JWT, RAG, Playwright API tests
+    migrations/      # 001 schema, 002 auth, 003 redeem sessions, 005 one membership/user
+    src/config/env.ts  # Central ENV readers for secrets/keys
 ```
 
 ## Setup
 
-**Prerequisites:** Node.js 20+, Neon project, Google Gemini API key (obtainable from Google AI Studio; required for embeddings and chat). For a fresh Neon database, apply `backend/migrations/001_initial_schema.sql` once. This project’s existing database already has that schema applied. Seed at least one `businesses` row for upload testing.
+**Prerequisites:** Node.js 20+, Neon project, Google Gemini API key, Auth0 application + API, Resend API key (for invitations).
+
+Apply migrations as needed (`001`–`005`).
 
 ```bash
-cd frontend
-npm install
+cd frontend && npm install
+cp .env.example .env
 
-cd ../backend
-npm install
+cd ../backend && npm install
 cp .env.example .env
 ```
 
-For the frontend, copy `frontend/.env.example` to
-`frontend/.env.local` and configure:
+### Environment variables
 
-- `NEXT_PUBLIC_API_BASE_URL`
-- `NEXT_PUBLIC_BUSINESS_ID`
+**All secrets and API keys must come from environment variables.** Never hardcode them in source. Never put secrets in `NEXT_PUBLIC_*` (those are exposed to the browser).
 
-### Environment variables (`backend/.env`)
+Central backend helpers: `backend/src/config/env.ts`.
+Frontend helpers: `frontend/lib/env.ts`.
 
-| Variable | Purpose |
-|----------|---------|
-| `DATABASE_URL` | Neon Postgres connection string (use `sslmode=verify-full`) |
-| `GEMINI_API_KEY` | Required for embeddings and chat generation (backend only; never commit) |
-| `GEMINI_EMBEDDING_MODEL` | Embedding model (default `gemini-embedding-001`) |
-| `GEMINI_EMBEDDING_DIMENSIONS` | Output dimensions (default `768`; only `768` is supported today — must match DB `vector(768)`; other values are rejected) |
-| `GEMINI_CHAT_MODEL` | Text generation model for `/api/chat` (default `gemini-3.5-flash-lite`) |
-| `PORT` | Backend port (default `4000`) |
+#### Backend (`backend/.env`)
 
-Use `RETRIEVAL_DOCUMENT` when embedding document chunks and `RETRIEVAL_QUERY` for user questions.
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `DATABASE_URL` | Yes | Neon Postgres (`sslmode=verify-full`) |
+| `GEMINI_API_KEY` | Yes | Embeddings + chat (backend only) |
+| `GEMINI_EMBEDDING_MODEL` | No | Default `gemini-embedding-001` |
+| `GEMINI_EMBEDDING_DIMENSIONS` | No | Default `768` (must match DB) |
+| `GEMINI_CHAT_MODEL` | No | Default `gemini-3.5-flash-lite` |
+| `AUTH0_DOMAIN` | Yes | Auth0 tenant domain |
+| `AUTH0_AUDIENCE` | Yes | API audience (JWT `aud`) |
+| `AUTH0_ISSUER_BASE_URL` | Yes | Issuer URL (trailing slash) |
+| `AUTH0_CLAIM_NAMESPACE` | No | Custom claim prefix; defaults to `AUTH0_AUDIENCE` |
+| `APP_BASE_URL` | Yes* | Frontend origin (invite links; CORS fallback in dev) |
+| `CORS_ORIGINS` | Prod | Comma-separated allowed frontend origins |
+| `RESEND_API_KEY` | For invites | Resend API key |
+| `RESEND_FROM_EMAIL` | No | From header (dev may use Resend onboarding sender) |
+| `PORT` | No | Default `4000` |
 
-Never commit `.env`. Only `.env.example` belongs in Git.
+\*Required to send invitation emails (`APP_BASE_URL` or `INVITE_APP_BASE_URL`).
+
+#### Frontend (`frontend/.env`)
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `NEXT_PUBLIC_API_BASE_URL` | Yes | Express base URL (browser-safe) |
+| `AUTH0_DOMAIN` | Yes | Auth0 tenant (server-only) |
+| `AUTH0_CLIENT_ID` | Yes | Auth0 app client id (server-only) |
+| `AUTH0_CLIENT_SECRET` | Yes | Auth0 app secret (server-only) |
+| `AUTH0_SECRET` | Yes | Cookie encryption secret (server-only) |
+| `AUTH0_AUDIENCE` | Yes | Must match backend `AUTH0_AUDIENCE` |
+| `APP_BASE_URL` | Yes | App origin (e.g. `http://localhost:3000`) |
+| `AUTH0_COOKIE_SECURE` | No | Override Secure cookie flag |
+
+Never commit `.env`, `.env.local`, or `.env.test.local`. Only `.env.example` files belong in Git.
 
 ## Run
 
 ```bash
 # Frontend — http://localhost:3000
-cd frontend
-npm run dev
-# production: npm run build && npm start
+cd frontend && npm run dev
 
 # Backend — http://localhost:4000
-cd backend
-npm run dev
+cd backend && npm run dev
 curl http://localhost:4000/health
 ```
 
-### Upload a PDF (Postman)
-
-1. Ensure a business exists and copy its `id`:
-
-```sql
-INSERT INTO businesses (name, slug)
-VALUES ('Demo Business', 'demo')
-RETURNING id;
-```
-
-2. `POST http://localhost:4000/api/documents/upload`
-   - Body → form-data:
-     - `businessId` (Text) = that UUID
-     - `file` (File) = a selectable-text PDF (max 10 MB)
-3. Expect `201` with `documentId`, `status: "ready"`, and `chunkCount`.
-4. Confirm rows in Neon for that document and its `document_chunks` embeddings.
-
-### Retrieve chunks (Postman)
-
-1. `POST http://localhost:4000/api/retrieve`
-2. Body → raw JSON, for example:
-
-```json
-{
-  "businessId": "<existing-business-uuid>",
-  "question": "What is the refund policy?",
-  "limit": 5
-}
-```
-
-3. Expect `200` with `results` containing `chunkId`, `documentId`, `filename`, `chunkIndex`, `content`, and `similarity`.
-4. Only chunks for that business and `ready` documents are returned.
-
-### Chat (Postman)
-
-1. `POST http://localhost:4000/api/chat`
-2. Body → raw JSON, for example:
-
-```json
-{
-  "businessId": "<existing-business-uuid>",
-  "question": "What is the refund policy?",
-  "limit": 5
-}
-```
-
-3. Expect `200` with `answer` and `sources` (`chunkId`, `documentId`, `filename`, `chunkIndex`, `similarity`; no chunk `content`).
-4. Empty retrieval returns a fixed insufficient-information `answer` and `sources: []` without calling Gemini.
-5. Only that business’s `ready` documents are used as context.
+Protected APIs require `Authorization: Bearer <Auth0 access token>` and an active business membership. Prefer calling through the UI, or attach a valid API token in Postman/curl. Tenant is resolved from membership (`X-Business-Id` / query when the user has multiple memberships) — not from a client-trusted role.
 
 ## Testing (Playwright)
 
-Playwright is the only test framework. Backend unit/service/API tests and frontend browser E2E share a **dedicated Neon branch** (`playwright-tests`), never the production/development `DATABASE_URL`.
+Playwright is the only test framework. Backend and frontend tests use a **dedicated Neon branch** (`playwright-tests`), never production `DATABASE_URL`. Gemini is mocked in backend tests; Resend is mocked for invitation tests.
 
-| Suite | Command | Notes |
-|-------|---------|--------|
-| Backend | `cd backend && npm test` | Neon test branch + mocked Gemini |
-| Frontend E2E | `cd frontend && npm run test:e2e` | Upload flow + chat UI (chat API mocked in browser tests) |
+| Suite | Command |
+|-------|---------|
+| Backend | `cd backend && npm test` |
+| Frontend | `cd frontend && npm run test:e2e` |
 
-Setup: copy `backend/.env.test.example` → `backend/.env.test.local` with `TEST_DATABASE_URL` and `TEST_NEON_ENDPOINT_ALLOWLIST` for the `playwright-tests` branch. Details and safety checks: [`backend/tests/README.md`](backend/tests/README.md).
-
-Do not commit `.env`, `.env.test.local`, or real connection strings.
-
-### References
-
-- [Playwright documentation](https://playwright.dev/docs/intro)
-- [API testing](https://playwright.dev/docs/api-testing)
-- [Test fixtures](https://playwright.dev/docs/test-fixtures)
-- [Page object models](https://playwright.dev/docs/pom)
-- [Web server / config](https://playwright.dev/docs/test-webserver)
-- [Next.js — Playwright](https://nextjs.org/docs/app/guides/testing/playwright)
+Setup: `backend/.env.test.local` with `TEST_DATABASE_URL` and allowlisted Neon endpoint. Details: [`backend/tests/README.md`](backend/tests/README.md).
 
 ## Security
 
-- Keep secrets in local `.env` / `.env.test.local` only.
-- Do not commit API keys, database URLs, or customer PDFs.
-- Prefer `sslmode=verify-full` in `DATABASE_URL` (as in `.env.example`).
-- Playwright refuses the production Neon identity; only allowlisted test endpoints may be truncated/seeded.
-- Auth and tenant enforcement in application code are not implemented yet.
-- `businessId` on upload, retrieve, and chat only checks that the business exists; it is not authorization.
+- Keep secrets in local env files only; read them via `process.env` / `config/env.ts` / `lib/env.ts`.
+- Do not commit API keys, database URLs, Auth0 secrets, or customer PDFs.
+- Prefer `sslmode=verify-full` in `DATABASE_URL`.
+- Playwright refuses the production Neon identity.
+- Frontend RBAC is display-only; Express is the authorization authority.
+- Invitation tokens are hashed at rest; redeem cookies are HttpOnly.
