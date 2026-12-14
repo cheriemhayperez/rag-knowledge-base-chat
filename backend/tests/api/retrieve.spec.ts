@@ -1,18 +1,21 @@
 import { expect, test } from "../fixtures/test-fixtures.js";
-import { createApp } from "../../src/app.js";
 import { withTestServer } from "../helpers/http.js";
 import { createSelectablePdf } from "../helpers/pdf.js";
-import { TEST_BUSINESS_A, TEST_BUSINESS_B } from "../helpers/db.js";
+import {
+  authHeaders,
+  createTestApp,
+  TEST_AUTH_SUB_A,
+  TEST_AUTH_SUB_B,
+} from "../helpers/auth.js";
 import { geminiMock } from "../mocks/state.mjs";
 
 async function uploadPdf(
   baseUrl: string,
-  businessId: string,
+  authSub: string,
   filename: string,
   text: string,
 ): Promise<void> {
   const form = new FormData();
-  form.append("businessId", businessId);
   form.append(
     "file",
     new Blob([createSelectablePdf(text)], { type: "application/pdf" }),
@@ -20,6 +23,7 @@ async function uploadPdf(
   );
   const response = await fetch(`${baseUrl}/api/documents/upload`, {
     method: "POST",
+    headers: await authHeaders(authSub),
     body: form,
   });
   expect(response.status).toBe(201);
@@ -27,19 +31,21 @@ async function uploadPdf(
 
 test.describe("POST /api/retrieve", () => {
   test("returns retrieval results for a valid request", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       await uploadPdf(
         baseUrl,
-        TEST_BUSINESS_A,
+        TEST_AUTH_SUB_A,
         "sample.pdf",
         "Refund policy allows returns within 30 days.",
       );
 
       const response = await fetch(`${baseUrl}/api/retrieve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(await authHeaders(TEST_AUTH_SUB_A)),
+        },
         body: JSON.stringify({
-          businessId: TEST_BUSINESS_A,
           question: "What is the refund policy?",
         }),
       });
@@ -56,12 +62,14 @@ test.describe("POST /api/retrieve", () => {
   });
 
   test("rejects invalid limit values", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/retrieve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(await authHeaders(TEST_AUTH_SUB_A)),
+        },
         body: JSON.stringify({
-          businessId: TEST_BUSINESS_A,
           question: "refund",
           limit: "abc",
         }),
@@ -73,42 +81,48 @@ test.describe("POST /api/retrieve", () => {
     });
   });
 
-  test("maps unknown business to 404", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+  test("rejects spoofed businessId for a single-membership user with 403", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/retrieve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(await authHeaders(TEST_AUTH_SUB_A, {
+            businessId: "33333333-3333-4333-8333-333333333333",
+          })),
+        },
         body: JSON.stringify({
-          businessId: "33333333-3333-4333-8333-333333333333",
           question: "refund",
         }),
       });
       const body = await response.json();
-      expect(response.status).toBe(404);
-      expect(body.error).toBe("Business not found");
+      expect(response.status).toBe(403);
+      expect(body.error).toMatch(/Forbidden|No business/i);
     });
   });
 
   test("enforces business-level isolation", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       await uploadPdf(
         baseUrl,
-        TEST_BUSINESS_A,
+        TEST_AUTH_SUB_A,
         "acme.pdf",
         "Acme refund policy allows returns within 30 days.",
       );
       await uploadPdf(
         baseUrl,
-        TEST_BUSINESS_B,
+        TEST_AUTH_SUB_B,
         "other.pdf",
         "Other Co refund policy is store credit only.",
       );
 
       const response = await fetch(`${baseUrl}/api/retrieve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(await authHeaders(TEST_AUTH_SUB_A)),
+        },
         body: JSON.stringify({
-          businessId: TEST_BUSINESS_A,
           question: "What is the refund policy?",
           limit: 10,
         }),
@@ -124,12 +138,14 @@ test.describe("POST /api/retrieve", () => {
   });
 
   test("returns empty results when the business has no documents", async () => {
-    await withTestServer(createApp(), async (baseUrl) => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
       const response = await fetch(`${baseUrl}/api/retrieve`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(await authHeaders(TEST_AUTH_SUB_B)),
+        },
         body: JSON.stringify({
-          businessId: TEST_BUSINESS_B,
           question: "anything",
         }),
       });

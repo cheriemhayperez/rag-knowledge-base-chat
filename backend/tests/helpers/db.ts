@@ -5,6 +5,7 @@ import {
   DEFAULT_TEST_NEON_ENDPOINT_ALLOWLIST,
   TEST_BUSINESS_A,
   TEST_BUSINESS_B,
+  TEST_BUSINESS_UM,
 } from "../fixtures/constants.js";
 import {
   assertAllowedTestDatabase,
@@ -12,7 +13,7 @@ import {
   readDatabaseUrlFromEnvFile,
 } from "./db-identity.js";
 
-export { TEST_BUSINESS_A, TEST_BUSINESS_B };
+export { TEST_BUSINESS_A, TEST_BUSINESS_B, TEST_BUSINESS_UM };
 
 const backendRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
