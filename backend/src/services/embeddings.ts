@@ -1,5 +1,10 @@
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
+import {
+  getGeminiApiKey,
+  getGeminiEmbeddingDimensions,
+  getGeminiEmbeddingModel,
+} from "../config/env.js";
 
 export const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
 export const DEFAULT_EMBEDDING_DIMENSIONS = 768;
@@ -14,16 +19,11 @@ const ALLOWED_TASK_TYPES: ReadonlySet<EmbeddingTaskType> = new Set([
 let client: GoogleGenAI | undefined;
 
 function getApiKey(): string {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is not set");
-  }
-  return apiKey;
+  return getGeminiApiKey();
 }
 
 function getModel(): string {
-  const model = process.env.GEMINI_EMBEDDING_MODEL?.trim();
-  return model && model.length > 0 ? model : DEFAULT_EMBEDDING_MODEL;
+  return getGeminiEmbeddingModel() || DEFAULT_EMBEDDING_MODEL;
 }
 
 /**
@@ -31,7 +31,7 @@ function getModel(): string {
  * Missing env falls back to 768; a different value fails with a clear error.
  */
 function getDimensions(): number {
-  const raw = process.env.GEMINI_EMBEDDING_DIMENSIONS?.trim();
+  const raw = getGeminiEmbeddingDimensions();
   if (!raw) {
     return DEFAULT_EMBEDDING_DIMENSIONS;
   }

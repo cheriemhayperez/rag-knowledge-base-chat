@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
+import { getGeminiApiKey, getGeminiChatModel } from "../config/env.js";
 import type { ChatHistoryMessage } from "./chatHistory.js";
 import { logInfo } from "../utils/logger.js";
 import { DEFAULT_CHAT_MODEL } from "../utils/models.js";
@@ -28,16 +29,11 @@ type RewritePayload = {
 let client: GoogleGenAI | undefined;
 
 function getApiKey(): string {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is not set");
-  }
-  return apiKey;
+  return getGeminiApiKey();
 }
 
 function getChatModel(): string {
-  const model = process.env.GEMINI_CHAT_MODEL?.trim();
-  return model && model.length > 0 ? model : DEFAULT_REWRITE_CHAT_MODEL;
+  return getGeminiChatModel() || DEFAULT_REWRITE_CHAT_MODEL;
 }
 
 function getClient(): GoogleGenAI {
