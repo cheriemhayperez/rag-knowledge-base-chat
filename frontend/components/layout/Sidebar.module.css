@@ -188,8 +188,150 @@
   color: var(--text-muted);
 }
 
-.knowledgeCard {
+.authPanel {
   margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.85rem 0.75rem;
+  border-top: 1px solid #e4dcf5;
+}
+
+.authStatus {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.userMenu {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.userMenuTrigger {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-height: 2.45rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.userMenuTrigger:hover {
+  background: var(--primary-soft);
+  border-color: #e4dcf5;
+}
+
+.userMenuTrigger:focus-visible {
+  outline: 2px solid #a78bfa;
+  outline-offset: 2px;
+}
+
+.userAvatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: #ede9fe;
+  color: #7c3aed;
+}
+
+.userMenuName {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.userMenuChevron {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+}
+
+.userMenuPopover {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  border: 1px solid #e4dcf5;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(76, 29, 149, 0.12);
+}
+
+.userMenuItem {
+  display: flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 10px;
+  color: var(--primary-strong);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.userMenuItem:hover {
+  background: var(--primary-soft);
+}
+
+.authActions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.authLink,
+.authLinkPrimary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.2rem;
+  padding: 0.4rem 0.7rem;
+  border-radius: 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.authLink {
+  color: var(--primary-strong);
+  background: transparent;
+}
+
+.authLink:hover {
+  background: var(--primary-soft);
+}
+
+.authLinkPrimary {
+  color: #fff;
+  background: linear-gradient(90deg, #8b5cf6 0%, #6366f1 55%, #4f46e5 100%);
+  box-shadow: 0 8px 16px rgba(99, 102, 241, 0.22);
+}
+
+.authLinkPrimary:hover {
+  background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+}
+
+.knowledgeCard {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
@@ -259,8 +401,45 @@
 .collapsed .knowledgeTitle,
 .collapsed .knowledgeMeta,
 .collapsed .uploadButton span,
-.collapsed .brandStrong {
+.collapsed .brandStrong,
+.collapsed .authStatus,
+.collapsed .userMenuName,
+.collapsed .userMenuChevron {
   display: none;
+}
+
+.collapsed .authPanel {
+  padding: 0.5rem 0.35rem;
+  align-items: center;
+}
+
+.collapsed .userMenu {
+  width: 100%;
+  align-items: center;
+}
+
+.collapsed .userMenuTrigger {
+  justify-content: center;
+  padding: 0.3rem;
+}
+
+.collapsed .userMenuPopover {
+  position: absolute;
+  left: calc(100% + 0.4rem);
+  bottom: 0;
+  min-width: 8.5rem;
+  z-index: 20;
+}
+
+.collapsed .authActions {
+  width: 100%;
+}
+
+.collapsed .authLink,
+.collapsed .authLinkPrimary {
+  padding-left: 0.35rem;
+  padding-right: 0.35rem;
+  font-size: 0.72rem;
 }
 
 .collapsed .brand {
