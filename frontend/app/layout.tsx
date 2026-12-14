@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { Auth0Provider } from "@auth0/nextjs-auth0/client";
 import { Sidebar } from "@/components/layout";
+import { auth0 } from "@/lib/auth0";
 import "./globals.css";
 
 const inter = Inter({
@@ -15,18 +17,22 @@ export const metadata: Metadata = {
     "Upload documentation and chat with an AI assistant grounded in your knowledge base.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth0.getSession();
+
   return (
     <html lang="en">
       <body className={`${inter.variable} ${inter.className}`}>
-        <div className="app-frame">
-          <Sidebar />
-          <main className="app-main">{children}</main>
-        </div>
+        <Auth0Provider user={session?.user}>
+          <div className="app-frame">
+            <Sidebar />
+            <main className="app-main">{children}</main>
+          </div>
+        </Auth0Provider>
       </body>
     </html>
   );

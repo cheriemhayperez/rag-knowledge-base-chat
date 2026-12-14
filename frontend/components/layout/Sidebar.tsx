@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useUser } from "@auth0/nextjs-auth0/client";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   BrainLogo,
   ChatNavIcon,
@@ -11,6 +12,7 @@ import {
   DocumentsNavIcon,
   MenuIcon,
   SettingsNavIcon,
+  UserAvatarIcon,
 } from "@/components/icons";
 import { Button } from "@/components/ui";
 import styles from "./Sidebar.module.css";
@@ -42,11 +44,22 @@ function NavIcon({ name }: { name: NavItem["icon"] }) {
 export function Sidebar() {
   const pathname = usePathname();
   const labelId = useId();
+  const userMenuId = useId();
+  const { user, isLoading } = useUser();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const displayName =
+    user?.name?.trim() ||
+    user?.email?.trim() ||
+    user?.nickname?.trim() ||
+    null;
 
   useEffect(() => {
     setMobileOpen(false);
+    setUserMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -70,8 +83,38 @@ export function Sidebar() {
     };
   }, [mobileOpen]);
 
+  useEffect(() => {
+    if (!userMenuOpen) {
+      return;
+    }
+
+    function onPointerDown(event: MouseEvent) {
+      const target = event.target;
+      if (!(target instanceof Node)) {
+        return;
+      }
+      if (!userMenuRef.current?.contains(target)) {
+        setUserMenuOpen(false);
+      }
+    }
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setUserMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [userMenuOpen]);
+
   function closeMobile() {
     setMobileOpen(false);
+    setUserMenuOpen(false);
   }
 
   return (
@@ -205,6 +248,77 @@ export function Sidebar() {
             );
           })}
         </nav>
+
+        <div className={styles.authPanel} data-testid="sidebar-auth">
+          {isLoading ? (
+            <p className={styles.authStatus} data-testid="sidebar-auth-loading">
+              Checking session…
+            </p>
+          ) : user ? (
+            <div className={styles.userMenu} ref={userMenuRef}>
+              <button
+                type="button"
+                className={styles.userMenuTrigger}
+                data-testid="sidebar-auth-user"
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                aria-controls={userMenuId}
+                title={displayName ?? "Account menu"}
+                onClick={() => setUserMenuOpen((open) => !open)}
+              >
+                <span className={styles.userAvatar} aria-hidden="true">
+                  <UserAvatarIcon />
+                </span>
+                <span className={styles.userMenuName}>
+                  {displayName ?? "Signed in"}
+                </span>
+                <ChevronIcon
+                  className={styles.userMenuChevron}
+                  direction={userMenuOpen ? "up" : "down"}
+                  size={16}
+                />
+              </button>
+
+              {userMenuOpen ? (
+                <div
+                  id={userMenuId}
+                  className={styles.userMenuPopover}
+                  role="menu"
+                  data-testid="sidebar-user-menu"
+                >
+                  <a
+                    href="/auth/logout"
+                    className={styles.userMenuItem}
+                    role="menuitem"
+                    data-testid="sidebar-logout"
+                    onClick={closeMobile}
+                  >
+                    Log out
+                  </a>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className={styles.authActions}>
+              <a
+                href="/auth/login?returnTo=/documents"
+                className={styles.authLinkPrimary}
+                data-testid="sidebar-login"
+                onClick={closeMobile}
+              >
+                Log in
+              </a>
+              <a
+                href="/auth/login?screen_hint=signup&returnTo=/documents"
+                className={styles.authLink}
+                data-testid="sidebar-signup"
+                onClick={closeMobile}
+              >
+                Sign up
+              </a>
+            </div>
+          )}
+        </div>
       </aside>
     </>
   );

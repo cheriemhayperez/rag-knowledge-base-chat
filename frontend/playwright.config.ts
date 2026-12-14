@@ -12,6 +12,7 @@ import {
   assertAllowedTestDatabase,
   ensureVerifyFullSslMode,
 } from "../backend/tests/helpers/db-identity";
+import { e2eAuth0Env } from "./tests/helpers/auth-session";
 
 const frontendRoot = process.cwd();
 const backendRoot = path.resolve(frontendRoot, "../backend");
@@ -91,7 +92,7 @@ process.env.TEST_NEON_ENDPOINT_ALLOWLIST = endpointAllowlist.join(",");
 process.env.DATABASE_URL = testDatabaseUrl;
 
 export default defineConfig({
-  testDir: "./tests/e2e",
+  testDir: "./tests",
   testMatch: "**/*.spec.ts",
   globalSetup: "./tests/global-setup.ts",
   fullyParallel: false,
@@ -104,6 +105,10 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${FRONTEND_E2E_PORT}`,
     trace: "on-first-retry",
   },
+  projects: [
+    { name: "unit", testMatch: "unit/**/*.spec.ts" },
+    { name: "e2e", testMatch: "e2e/**/*.spec.ts" },
+  ],
   webServer: [
     {
       command:
@@ -123,19 +128,26 @@ export default defineConfig({
         GEMINI_EMBEDDING_MODEL: "gemini-embedding-001",
         GEMINI_EMBEDDING_DIMENSIONS: "768",
         GEMINI_CHAT_MODEL: "gemini-3.5-flash-lite",
+        AUTH0_DOMAIN: "knowledgebasechat-test.local",
+        AUTH0_AUDIENCE: "https://knowledgebasechat-api-test",
+        AUTH0_ISSUER_BASE_URL: "https://knowledgebasechat-test.local/",
+        AUTH0_CLAIM_NAMESPACE: "https://knowledgebasechat-api-test",
+        APP_BASE_URL: `http://127.0.0.1:${FRONTEND_E2E_PORT}`,
+        CORS_ORIGINS: `http://127.0.0.1:${FRONTEND_E2E_PORT}`,
         NODE_ENV: "test",
       },
     },
     {
       command: `npx next dev -p ${FRONTEND_E2E_PORT}`,
       cwd: frontendRoot,
-      url: `http://127.0.0.1:${FRONTEND_E2E_PORT}/documents`,
+      url: `http://127.0.0.1:${FRONTEND_E2E_PORT}/__next_health`,
       reuseExistingServer: false,
       timeout: 120_000,
       env: {
         ...process.env,
         NEXT_PUBLIC_API_BASE_URL: `http://127.0.0.1:${BACKEND_TEST_API_PORT}`,
         NEXT_PUBLIC_BUSINESS_ID: TEST_BUSINESS_A,
+        ...e2eAuth0Env(FRONTEND_E2E_PORT),
       },
     },
   ],
