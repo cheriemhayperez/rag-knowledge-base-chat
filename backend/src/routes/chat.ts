@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getRequestAuth } from "../middleware/authContext.js";
 import { ChatError, answerQuestion } from "../services/answerQuestion.js";
 import {
   ChatHistoryError,
@@ -27,17 +28,19 @@ function parseDocumentIds(value: unknown): string[] | undefined {
 
 /**
  * POST /api/chat
- * JSON: { businessId, question, limit?, documentIds?, messages? }
- * businessId is a temporary testing selector — not authorization.
- * documentIds is optional; omit or [] to search all ready documents.
- * messages is optional prior turns; omit or [] keeps single-turn behavior.
+ * JSON: { question, limit?, documentIds?, messages? }
+ * businessId comes from authenticated membership (req.auth), not the client body.
  */
 chatRouter.post("/", async (req, res) => {
   try {
     logInfo("Validating request");
 
-    const businessId =
-      typeof req.body?.businessId === "string" ? req.body.businessId : "";
+    const businessId = getRequestAuth(req)?.businessId;
+    if (!businessId) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const question =
       typeof req.body?.question === "string" ? req.body.question : "";
     const limit =
