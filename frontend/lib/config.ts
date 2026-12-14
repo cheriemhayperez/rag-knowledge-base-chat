@@ -1,13 +1,7 @@
-function trimTrailingSlash(value: string): string {
-  return value.replace(/\/+$/, "");
-}
+import { getPublicApiBaseUrl } from "@/lib/env";
 
 export function getApiBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
-  if (raw && raw.length > 0) {
-    return trimTrailingSlash(raw);
-  }
-  return "http://localhost:4000";
+  return getPublicApiBaseUrl();
 }
 
 export function getBusinessId(): string {
