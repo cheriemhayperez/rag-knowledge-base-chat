@@ -8,8 +8,8 @@ import type {
   ChatMessage,
 } from "@/features/chat/types/chat";
 import { CLIENT_MAX_HISTORY_MESSAGES } from "@/features/chat/constants";
+import { useMembership } from "@/features/auth/hooks/useMembership";
 import { ApiError } from "@/lib/api/errors";
-import { getBusinessId } from "@/lib/config";
 
 function createId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
@@ -28,6 +28,10 @@ function toHistoryPayload(messages: ChatMessage[]): ChatHistoryMessage[] {
 }
 
 export function useChat() {
+  const { selected, loading: membershipLoading } = useMembership();
+  const businessId = selected?.businessId ?? "";
+  const businessConfigured = businessId.length > 0;
+
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -36,8 +40,11 @@ export function useChat() {
   const mountedRef = useRef(true);
   const abortRef = useRef<AbortController | null>(null);
 
-  const businessConfigured = getBusinessId().length > 0;
-  const canSend = businessConfigured && !sending && draft.trim().length > 0;
+  const canSend =
+    businessConfigured &&
+    !membershipLoading &&
+    !sending &&
+    draft.trim().length > 0;
 
   useEffect(() => {
     mountedRef.current = true;

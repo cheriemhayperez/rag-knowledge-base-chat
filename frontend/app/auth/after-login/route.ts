@@ -1,11 +1,17 @@
 import { NextResponse } from "next/server";
 import {
+  AFTER_LOGIN_PATH,
+  isMembershipExemptReturnTo,
   resolvePostLoginDestination,
 } from "@/lib/auth-after-login";
 import {
+  APP_LOGIN_PATH,
+  MEMBERSHIP_NOTICE_COOKIE,
+  MEMBERSHIP_NOTICE_VALUE,
   buildAuth0LoginHref,
 } from "@/lib/auth-membership-notice";
 import { auth0 } from "@/lib/auth0";
+import { fetchMeForAfterLogin } from "@/lib/me-server";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +32,19 @@ function universalLoginRedirect(
   return noStore(NextResponse.redirect(new URL(href, origin), 303));
 }
 
-/** Session check, then continue to the sanitized returnTo. */
+function membershipDeniedLogout(origin: string): NextResponse {
+  const logout = new URL("/auth/logout", origin);
+  logout.searchParams.set("returnTo", new URL(APP_LOGIN_PATH, origin).toString());
+  const response = NextResponse.redirect(logout, 303);
+  response.cookies.set(MEMBERSHIP_NOTICE_COOKIE, MEMBERSHIP_NOTICE_VALUE, {
+    path: "/",
+    maxAge: 600,
+    sameSite: "lax",
+  });
+  return noStore(response);
+}
+
+/** Session + /api/me before any protected returnTo. */
 export async function GET(request: Request): Promise<NextResponse> {
   const url = new URL(request.url);
   const destination = resolvePostLoginDestination(
@@ -38,5 +56,29 @@ export async function GET(request: Request): Promise<NextResponse> {
     return universalLoginRedirect(url.origin, destination, true);
   }
 
-  return noStore(NextResponse.redirect(new URL(destination, url.origin), 303));
+  // Invite onboarding may proceed without an active membership row yet.
+  if (isMembershipExemptReturnTo(destination)) {
+    return noStore(NextResponse.redirect(new URL(destination, url.origin), 303));
+  }
+
+  const decision = await fetchMeForAfterLogin();
+
+  if (decision.kind === "allow") {
+    return noStore(NextResponse.redirect(new URL(destination, url.origin), 303));
+  }
+
+  if (decision.kind === "deny_membership") {
+    return membershipDeniedLogout(url.origin);
+  }
+
+  if (decision.kind === "unauthorized") {
+    return universalLoginRedirect(url.origin, destination, true);
+  }
+
+  // Infra failure: fail closed (not /documents), not treated as revocation.
+  // prompt=login so a 503 cannot silent-SSO loop.
+  console.error("after-login membership check unavailable", {
+    path: AFTER_LOGIN_PATH,
+  });
+  return universalLoginRedirect(url.origin, destination, true);
 }

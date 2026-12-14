@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Auth0Provider } from "@auth0/nextjs-auth0/client";
-import { Sidebar } from "@/components/layout";
+import { AppAccessGate, MembershipProvider } from "@/features/auth";
 import { auth0 } from "@/lib/auth0";
 import "./globals.css";
 
@@ -28,10 +28,9 @@ export default async function RootLayout({
     <html lang="en">
       <body className={`${inter.variable} ${inter.className}`}>
         <Auth0Provider user={session?.user}>
-          <div className="app-frame">
-            <Sidebar />
-            <main className="app-main">{children}</main>
-          </div>
+          <MembershipProvider>
+            <AppAccessGate>{children}</AppAccessGate>
+          </MembershipProvider>
         </Auth0Provider>
       </body>
     </html>
