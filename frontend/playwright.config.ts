@@ -6,7 +6,6 @@ import {
   DEFAULT_TEST_NEON_ENDPOINT_ALLOWLIST,
   FRONTEND_E2E_PORT,
   MOCK_GEMINI_API_KEY,
-  TEST_BUSINESS_A,
 } from "../backend/tests/fixtures/constants";
 import {
   assertAllowedTestDatabase,
@@ -146,7 +145,7 @@ export default defineConfig({
       env: {
         ...process.env,
         NEXT_PUBLIC_API_BASE_URL: `http://127.0.0.1:${BACKEND_TEST_API_PORT}`,
-        NEXT_PUBLIC_BUSINESS_ID: TEST_BUSINESS_A,
+        INVITE_REDEEM_E2E_MOCK: "1",
         ...e2eAuth0Env(FRONTEND_E2E_PORT),
       },
     },

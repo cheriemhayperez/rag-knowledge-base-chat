@@ -11,6 +11,8 @@ import {
 import { returnToFromRequest, sanitizeReturnTo } from "./lib/auth-return-to";
 import { auth0 } from "./lib/auth0";
 
+const PUBLIC_INVITE_PATHS = new Set(["/invite/redeem", "/invite/invalid"]);
+
 function clearMembershipNotice(res: NextResponse): void {
   res.cookies.set(MEMBERSHIP_NOTICE_COOKIE, "", {
     path: "/",
@@ -63,6 +65,8 @@ export async function middleware(request: NextRequest) {
       console.error("Auth0 authorize callback error:", {
         error: oauthError,
       });
+      // Action deny / consent deny: restart Universal Login with prompt=login
+      // so Google SSO cannot silently retry into a loop.
       return auth0LoginRedirect(
         request,
         sanitizeReturnTo(
@@ -100,6 +104,11 @@ export async function middleware(request: NextRequest) {
     return authRes;
   }
 
+  if (PUBLIC_INVITE_PATHS.has(pathname)) {
+    authRes.headers.set("Referrer-Policy", "no-referrer");
+    return authRes;
+  }
+
   const session = await auth0.getSession(request);
 
   if (pathname === APP_LOGIN_PATH) {
@@ -116,7 +125,10 @@ export async function middleware(request: NextRequest) {
   }
 
   if (!session) {
-    const safeReturnTo = returnToFromRequest(pathname, request.nextUrl.search);
+    const safeReturnTo =
+      pathname === "/invite/redeem"
+        ? "/invite/complete"
+        : returnToFromRequest(pathname, request.nextUrl.search);
     return auth0LoginRedirect(request, safeReturnTo, promptLogin);
   }
 
