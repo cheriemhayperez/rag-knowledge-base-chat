@@ -1,5 +1,6 @@
 import { Router } from "express";
 import multer, { MulterError } from "multer";
+import { getRequestAuth } from "../middleware/authContext.js";
 import {
   IngestError,
   ingestDocument,
@@ -31,18 +32,16 @@ const upload = multer({
 export const documentsRouter = Router();
 
 /**
- * GET /api/documents?businessId=
- * Lists ready documents for one business (newest first).
- * businessId is a temporary testing selector — not authorization.
+ * GET /api/documents
+ * Lists ready documents for the authenticated membership business.
  */
 documentsRouter.get("/", async (req, res) => {
   try {
     logInfo("Validating request");
 
-    const businessId =
-      typeof req.query.businessId === "string" ? req.query.businessId : "";
-    if (!businessId.trim()) {
-      res.status(400).json({ error: "businessId is required" });
+    const businessId = getRequestAuth(req)?.businessId;
+    if (!businessId) {
+      res.status(401).json({ error: "Unauthorized" });
       return;
     }
 
@@ -64,8 +63,7 @@ documentsRouter.get("/", async (req, res) => {
 
 /**
  * POST /api/documents/upload
- * multipart/form-data: file (PDF), businessId (existing businesses.id UUID).
- * businessId is a temporary testing selector — not authorization.
+ * multipart/form-data: file (PDF). Tenant from req.auth.businessId.
  */
 documentsRouter.post("/upload", (req, res) => {
   upload.single("file")(req, res, async (uploadError) => {
@@ -88,10 +86,9 @@ documentsRouter.post("/upload", (req, res) => {
     try {
       logInfo("Validating request");
 
-      const businessId =
-        typeof req.body?.businessId === "string" ? req.body.businessId : "";
-      if (!businessId.trim()) {
-        res.status(400).json({ error: "businessId is required" });
+      const businessId = getRequestAuth(req)?.businessId;
+      if (!businessId) {
+        res.status(401).json({ error: "Unauthorized" });
         return;
       }
 

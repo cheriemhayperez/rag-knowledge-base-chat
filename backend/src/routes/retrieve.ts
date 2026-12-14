@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { getRequestAuth } from "../middleware/authContext.js";
 import {
   RetrieveError,
   retrieveChunks,
@@ -9,15 +10,19 @@ export const retrieveRouter = Router();
 
 /**
  * POST /api/retrieve
- * JSON: { businessId, question, limit? }
- * businessId is a temporary testing selector — not authorization.
+ * JSON: { question, limit? }
+ * businessId from authenticated membership (req.auth).
  */
 retrieveRouter.post("/", async (req, res) => {
   try {
     logInfo("Validating request");
 
-    const businessId =
-      typeof req.body?.businessId === "string" ? req.body.businessId : "";
+    const businessId = getRequestAuth(req)?.businessId;
+    if (!businessId) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+
     const question =
       typeof req.body?.question === "string" ? req.body.question : "";
     const limit =
