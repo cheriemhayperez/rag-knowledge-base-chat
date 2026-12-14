@@ -7,6 +7,7 @@ import { createAuth0AccessTokenMiddleware } from "./middleware/verifyAccessToken
 import { authLoginAccessRouter } from "./routes/authLoginAccess.js";
 import { chatRouter } from "./routes/chat.js";
 import { documentsRouter } from "./routes/documents.js";
+import { createInvitationsRouter } from "./routes/invitations.js";
 import { meRouter } from "./routes/me.js";
 import { retrieveRouter } from "./routes/retrieve.js";
 import { userManagementRouter } from "./routes/userManagement.js";
@@ -55,6 +56,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const verifyAccessToken =
     options.verifyAccessToken ?? createAuth0AccessTokenMiddleware();
   const requireAuth = createRequireAuth(verifyAccessToken);
+  const invitationsRouter = createInvitationsRouter(verifyAccessToken);
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true, service: "knowledgebasechat-backend" });
@@ -63,6 +65,7 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use("/auth", authLoginAccessRouter);
 
   app.use("/api/me", verifyAccessToken, meRouter);
+  app.use("/api/invitations", invitationsRouter);
   app.use("/api/users", ...requireAuth, userManagementRouter);
   app.use("/api/documents", ...requireAuth, documentsRouter);
   app.use("/api/retrieve", ...requireAuth, retrieveRouter);
