@@ -6,22 +6,12 @@ import {
   EMPTY_SUGGESTIONS,
   FOLLOW_UPS,
 } from "@/features/chat/constants";
-import type { ChatMessage as ChatMessageType } from "@/features/chat/types/chat";
+import type { MessageListProps } from "@/features/chat/types/chat";
 import { ChatMessage } from "./ChatMessage";
 import { CheckIcon, DocIcon, SparkleIcon } from "@/components/icons";
+import { Button } from "@/components/ui";
 import { TypingIndicator } from "./TypingIndicator";
 import styles from "./Chat.module.css";
-
-type MessageListProps = {
-  messages: ChatMessageType[];
-  sending: boolean;
-  error?: string | null;
-  businessConfigured: boolean;
-  docCountLabel: string;
-  docsLoaded: boolean;
-  workspaceReady: boolean;
-  onAskSuggestion: (question: string) => void;
-};
 
 export function MessageList({
   messages,
@@ -75,9 +65,10 @@ export function MessageList({
             <p className={styles.tryAskingLabel}>{CHAT_COPY.tryAskingLabel}</p>
             <div className={styles.suggestionGrid}>
               {EMPTY_SUGGESTIONS.map((suggestion) => (
-                <button
+                <Button
                   key={suggestion}
                   type="button"
+                  variant="ghost"
                   className={styles.suggestionCard}
                   disabled={!businessConfigured || sending}
                   onClick={() => onAskSuggestion(suggestion)}
@@ -86,7 +77,7 @@ export function MessageList({
                     <SparkleIcon size={18} />
                   </span>
                   <span>{suggestion}</span>
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -100,16 +91,17 @@ export function MessageList({
       {messages.length > 0 && !sending ? (
         <div className={styles.followUps}>
           {FOLLOW_UPS.map((suggestion) => (
-            <button
+            <Button
               key={suggestion}
               type="button"
+              variant="ghost"
               className={styles.followUpChip}
               disabled={!businessConfigured || sending}
               onClick={() => onAskSuggestion(suggestion)}
             >
               <SparkleIcon size={13} />
               <span>{suggestion}</span>
-            </button>
+            </Button>
           ))}
         </div>
       ) : null}

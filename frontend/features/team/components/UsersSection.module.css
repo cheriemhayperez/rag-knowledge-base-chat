@@ -2,33 +2,16 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .sectionHeader {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   flex-wrap: wrap;
-}
-
-.sectionCopy {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.sectionTitle {
-  margin: 0;
-  font-size: 1.15rem;
-  letter-spacing: -0.03em;
-}
-
-.sectionLead {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: 0.92rem;
-  line-height: 1.5;
 }
 
 .block {
@@ -87,7 +70,75 @@
 }
 
 .errorHint {
-  color: var(--danger, #b42318);
+  color: var(--danger);
   font-size: 0.78rem;
   line-height: 1.35;
+}
+
+@media (max-width: 720px) {
+  .sectionHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sectionHeader :global(button) {
+    width: 100%;
+  }
+
+  .stackTable {
+    overflow: visible;
+    border: none;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  .stackTable :global(table) {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .stackTable :global(thead) {
+    display: none;
+  }
+
+  .stackTable :global(tbody) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .stackTable :global(tr) {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.95rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .stackTable :global(td) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
+    padding: 0;
+    border: none;
+  }
+
+  .stackTable :global(td:first-child) {
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+
+  .rowActions {
+    width: 100%;
+  }
+
+  .rowActions :global(button) {
+    flex: 1 1 auto;
+  }
 }

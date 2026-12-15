@@ -1,5 +1,9 @@
 .wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -9,7 +13,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 560px;
+  min-width: var(--table-min-width, 560px);
 }
 
 .headCell {
@@ -29,4 +33,15 @@
   vertical-align: middle;
   font-size: 0.9rem;
   color: var(--text);
+}
+
+@media (max-width: 640px) {
+  .table {
+    min-width: min(var(--table-min-width, 560px), 32rem);
+  }
+
+  .headCell,
+  .cell {
+    padding: 0.7rem 0.75rem;
+  }
 }

@@ -38,6 +38,6 @@
 }
 
 .info {
-  background: #eef2ff;
-  color: #4338ca;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
 }

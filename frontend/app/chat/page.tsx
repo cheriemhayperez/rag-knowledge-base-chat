@@ -23,9 +23,9 @@ export default function ChatPage() {
               y2="420"
               gradientUnits="userSpaceOnUse"
             >
-              <stop stopColor="#E8E0FF" />
-              <stop offset="0.55" stopColor="#F2EDFF" />
-              <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
+              <stop stopColor="var(--primary-soft)" />
+              <stop offset="0.55" stopColor="var(--bg-accent)" />
+              <stop offset="1" stopColor="var(--surface)" stopOpacity="0" />
             </linearGradient>
           </defs>
         </svg>
