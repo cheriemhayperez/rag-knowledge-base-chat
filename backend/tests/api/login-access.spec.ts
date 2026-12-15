@@ -14,6 +14,7 @@ const ACTION_SECRET = "test-auth0-action-secret-do-not-use-elsewhere";
 const SUB_REVOKED = "auth0|login-access-revoked";
 const SUB_DISABLED = "auth0|login-access-disabled";
 const SUB_NONE = "auth0|login-access-none";
+const SUB_UNKNOWN = "auth0|login-access-unknown";
 const SUB_INVITEE = "auth0|login-access-invitee";
 
 test.describe("POST /auth/check-login-access", () => {
@@ -25,7 +26,13 @@ test.describe("POST /auth/check-login-access", () => {
     await pool.query(`DELETE FROM invitations WHERE email_normalized LIKE $1`, [
       "login.access.%",
     ]);
-    for (const sub of [SUB_REVOKED, SUB_DISABLED, SUB_NONE, SUB_INVITEE]) {
+    for (const sub of [
+      SUB_REVOKED,
+      SUB_DISABLED,
+      SUB_NONE,
+      SUB_UNKNOWN,
+      SUB_INVITEE,
+    ]) {
       await pool.query(
         `DELETE FROM business_memberships WHERE user_id IN (
            SELECT id FROM users WHERE auth0_sub = $1
@@ -111,7 +118,7 @@ test.describe("POST /auth/check-login-access", () => {
     });
   });
 
-  test("no membership denies login without invitation", async () => {
+  test("active user without membership can authenticate to create a business", async () => {
     await ensureTestUser({
       auth0Sub: SUB_NONE,
       email: "login.access.none@example.test",
@@ -124,9 +131,22 @@ test.describe("POST /auth/check-login-access", () => {
         email: "login.access.none@example.test",
       });
       const json = await response.json();
-      expect(response.status).toBe(403);
-      expect(json.allow).toBe(false);
-      expect(json.reason).toBe("no_membership");
+      expect(response.status).toBe(200);
+      expect(json.allow).toBe(true);
+      expect(json.reason).toBe("can_create_business");
+    });
+  });
+
+  test("unknown Auth0 subject can authenticate without an invitation", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const response = await postAccess(baseUrl, {
+        sub: SUB_UNKNOWN,
+        email: "login.access.unknown@example.test",
+      });
+      const json = await response.json();
+      expect(response.status).toBe(200);
+      expect(json.allow).toBe(true);
+      expect(json.reason).toBe("can_create_business");
     });
   });
 
@@ -153,6 +173,68 @@ test.describe("POST /auth/check-login-access", () => {
       expect(response.status).toBe(200);
       expect(json.allow).toBe(true);
       expect(json.reason).toBe("pending_invitation");
+    });
+  });
+
+  test("rejects a secret supplied only in the JSON body", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/auth/check-login-access`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sub: TEST_AUTH_SUB_A,
+          actionSecret: ACTION_SECRET,
+        }),
+      });
+      expect(response.status).toBe(401);
+      const json = await response.json();
+      expect(json.allow).toBe(false);
+    });
+  });
+
+  test("JSON body cannot override a wrong header secret", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/auth/check-login-access`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Action-Secret": "wrong-secret",
+        },
+        body: JSON.stringify({
+          sub: TEST_AUTH_SUB_A,
+          actionSecret: ACTION_SECRET,
+        }),
+      });
+      expect(response.status).toBe(401);
+      const json = await response.json();
+      expect(json.allow).toBe(false);
+    });
+  });
+
+  test("Authorization Bearer shared secret is accepted", async () => {
+    await ensureTestMembership({
+      auth0Sub: TEST_AUTH_SUB_A,
+      businessId: TEST_BUSINESS_A,
+      role: "owner",
+      email: "owner@example.test",
+    });
+
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const response = await fetch(`${baseUrl}/auth/check-login-access`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${ACTION_SECRET}`,
+        },
+        body: JSON.stringify({
+          sub: TEST_AUTH_SUB_A,
+          email: "owner@example.test",
+        }),
+      });
+      const json = await response.json();
+      expect(response.status).toBe(200);
+      expect(json.allow).toBe(true);
+      expect(json.reason).toBe("active_membership");
     });
   });
 
