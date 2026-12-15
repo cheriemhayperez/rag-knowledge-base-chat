@@ -1,10 +1,14 @@
 import { pool } from "../config/database.js";
 import type { MembershipRole } from "../types/auth.js";
+import type { MemberListItem, MemberRow } from "../types/user.js";
+
+export type { MemberListItem };
 import { assertUuid } from "../utils/uuid.js";
 import {
   createInvitation,
   getInvitationById,
   InvitationError,
+  listInvitationsByBusiness,
   resendInvitation,
   revokeInvitation,
   type InvitationRecord,
@@ -20,24 +24,6 @@ export class UserManagementError extends Error {
     this.statusCode = statusCode;
   }
 }
-
-export type MemberListItem = {
-  userId: string;
-  email: string | null;
-  role: MembershipRole;
-  status: "active" | "revoked";
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type MemberRow = {
-  userId: string;
-  email: string | null;
-  role: string;
-  status: string;
-  createdAt: Date;
-  updatedAt: Date;
-};
 
 function toMembershipRole(role: string): MembershipRole | null {
   return role === "owner" || role === "admin" || role === "member"
@@ -100,23 +86,18 @@ export async function listInvitationsForBusiness(
   businessId: string,
 ): Promise<InvitationRecord[]> {
   const id = assertUuid(businessId, "businessId", UserManagementError);
-  const result = await pool.query(
-    `SELECT id
-     FROM invitations
-     WHERE business_id = $1
-       AND status IN ('pending', 'expired', 'revoked')
-     ORDER BY created_at DESC`,
-    [id],
-  );
-
-  const invitations: InvitationRecord[] = [];
-  for (const row of result.rows as Array<{ id: string }>) {
-    const invitation = await getInvitationById(row.id);
-    if (invitation) {
-      invitations.push(invitation);
+  try {
+    return await listInvitationsByBusiness(id, [
+      "pending",
+      "expired",
+      "revoked",
+    ]);
+  } catch (error) {
+    if (error instanceof InvitationError) {
+      throw new UserManagementError(error.message, error.statusCode);
     }
+    throw error;
   }
-  return invitations;
 }
 
 export async function createBusinessInvitation(options: {

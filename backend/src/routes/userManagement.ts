@@ -1,5 +1,6 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { getRequestAuth } from "../middleware/authContext.js";
+import type { AuthContext } from "../types/auth.js";
 import {
   createBusinessInvitation,
   listInvitationsForBusiness,
@@ -34,15 +35,17 @@ function serializeInvitation(invitation: InvitationRecord) {
     emailLastSentAt: invitation.emailLastSentAt
       ? invitation.emailLastSentAt.toISOString()
       : null,
-    lastEmailError: invitation.lastEmailError,
+    lastEmailError: invitation.lastEmailError ? "delivery_failed" : null,
     createdAt: invitation.createdAt.toISOString(),
     updatedAt: invitation.updatedAt.toISOString(),
   };
 }
 
-function handleError(res: {
-  status: (code: number) => { json: (body: unknown) => void };
-}, error: unknown, fallback: string): void {
+function handleError(
+  res: Response,
+  error: unknown,
+  fallback: string,
+): void {
   if (error instanceof UserManagementError) {
     res.status(error.statusCode).json({ error: error.message });
     return;
@@ -52,17 +55,25 @@ function handleError(res: {
   res.status(500).json({ error: fallback });
 }
 
+function requireManager(req: Request, res: Response): AuthContext | null {
+  const auth = getRequestAuth(req);
+  if (!auth) {
+    res.status(401).json({ error: "Unauthorized" });
+    return null;
+  }
+  if (auth.role !== "owner" && auth.role !== "admin") {
+    res.status(403).json({ error: "Only owners and admins can manage users" });
+    return null;
+  }
+  return auth;
+}
+
 export const userManagementRouter = Router();
 
 userManagementRouter.get("/members", async (req, res) => {
   try {
-    const auth = getRequestAuth(req);
+    const auth = requireManager(req, res);
     if (!auth) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
-    }
-    if (auth.role !== "owner" && auth.role !== "admin") {
-      res.status(403).json({ error: "Only owners and admins can manage users" });
       return;
     }
     const members = await listMembersForBusiness(auth.businessId);
@@ -77,13 +88,8 @@ userManagementRouter.get("/members", async (req, res) => {
 
 userManagementRouter.get("/invitations", async (req, res) => {
   try {
-    const auth = getRequestAuth(req);
+    const auth = requireManager(req, res);
     if (!auth) {
-      res.status(401).json({ error: "Unauthorized" });
-      return;
-    }
-    if (auth.role !== "owner" && auth.role !== "admin") {
-      res.status(403).json({ error: "Only owners and admins can manage users" });
       return;
     }
     const invitations = await listInvitationsForBusiness(auth.businessId);
@@ -98,9 +104,8 @@ userManagementRouter.get("/invitations", async (req, res) => {
 
 userManagementRouter.post("/invitations", async (req, res) => {
   try {
-    const auth = getRequestAuth(req);
+    const auth = requireManager(req, res);
     if (!auth) {
-      res.status(401).json({ error: "Unauthorized" });
       return;
     }
     const email =
@@ -130,9 +135,8 @@ userManagementRouter.post("/invitations", async (req, res) => {
 
 userManagementRouter.post("/invitations/:invitationId/resend", async (req, res) => {
   try {
-    const auth = getRequestAuth(req);
+    const auth = requireManager(req, res);
     if (!auth) {
-      res.status(401).json({ error: "Unauthorized" });
       return;
     }
     const invitation = await resendBusinessInvitation({
@@ -148,9 +152,8 @@ userManagementRouter.post("/invitations/:invitationId/resend", async (req, res) 
 
 userManagementRouter.post("/invitations/:invitationId/revoke", async (req, res) => {
   try {
-    const auth = getRequestAuth(req);
+    const auth = requireManager(req, res);
     if (!auth) {
-      res.status(401).json({ error: "Unauthorized" });
       return;
     }
     const invitation = await revokeBusinessInvitation({
@@ -166,9 +169,8 @@ userManagementRouter.post("/invitations/:invitationId/revoke", async (req, res) 
 
 userManagementRouter.post("/members/:userId/revoke", async (req, res) => {
   try {
-    const auth = getRequestAuth(req);
+    const auth = requireManager(req, res);
     if (!auth) {
-      res.status(401).json({ error: "Unauthorized" });
       return;
     }
     const member = await revokeBusinessMembership({
@@ -185,9 +187,8 @@ userManagementRouter.post("/members/:userId/revoke", async (req, res) => {
 
 userManagementRouter.post("/members/:userId/reactivate", async (req, res) => {
   try {
-    const auth = getRequestAuth(req);
+    const auth = requireManager(req, res);
     if (!auth) {
-      res.status(401).json({ error: "Unauthorized" });
       return;
     }
     const member = await reactivateBusinessMembership({
