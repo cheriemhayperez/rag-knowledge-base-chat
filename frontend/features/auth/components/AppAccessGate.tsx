@@ -1,25 +1,12 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 import { Button, Spinner } from "@/components/ui";
 import { Sidebar } from "@/components/layout";
-import {
-  APP_LOGIN_PATH,
-  buildAuth0LoginHref,
-  membershipNoticeCookieHeader,
-} from "@/lib/auth-membership-notice";
-import { sanitizeReturnTo, toAbsoluteAppUrl } from "@/lib/auth-return-to";
-import { useMembership } from "../hooks/useMembership";
+import { buildAuth0LoginHref } from "@/lib/auth-membership-notice";
+import { sanitizeReturnTo } from "@/lib/auth-return-to";
+import { useAppAccess } from "../hooks/useAppAccess";
 import styles from "./AuthGuard.module.css";
-
-function isExemptPath(pathname: string): boolean {
-  if (pathname === "/" || pathname === APP_LOGIN_PATH) return true;
-  if (pathname.startsWith("/auth")) return true;
-  if (pathname.startsWith("/invite")) return true;
-  if (pathname === "/sign-in") return true;
-  return false;
-}
 
 function BusyState({
   testId,
@@ -37,31 +24,17 @@ function BusyState({
 }
 
 export function AppAccessGate({ children }: { children: ReactNode }) {
-  const pathname = usePathname() || "/";
-  const membership = useMembership();
-  const exempt = isExemptPath(pathname);
+  const { pathname, membership, exempt, forceLogout } = useAppAccess();
 
-  useEffect(() => {
-    if (exempt || membership.loading) return;
-    if (!membership.accessDenied) return;
-
-    document.cookie = membershipNoticeCookieHeader();
-
-    const returnTo = toAbsoluteAppUrl(APP_LOGIN_PATH);
-    window.location.assign(
-      `/auth/logout?returnTo=${encodeURIComponent(returnTo)}`,
-    );
-  }, [exempt, membership.loading, membership.accessDenied]);
-
-  if (exempt) {
+  if (exempt && !forceLogout) {
     return <div className="app-main app-main--bare">{children}</div>;
   }
 
-  if (membership.loading) {
+  if (membership.loading && !membership.hasActiveMembership) {
     return <BusyState testId="app-access-loading">Checking access…</BusyState>;
   }
 
-  if (membership.accessDenied) {
+  if (forceLogout) {
     return (
       <BusyState testId="app-access-signing-out">Signing you out…</BusyState>
     );

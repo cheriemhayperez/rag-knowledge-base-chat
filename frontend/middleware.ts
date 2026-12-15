@@ -132,11 +132,6 @@ export async function middleware(request: NextRequest) {
     return auth0LoginRedirect(request, safeReturnTo, promptLogin);
   }
 
-  try {
-    await auth0.getAccessToken(request, authRes);
-  } catch {
-  }
-
   return authRes;
 }
 

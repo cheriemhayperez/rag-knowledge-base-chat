@@ -33,11 +33,26 @@ export function buildAfterLoginPath(
   return `${AFTER_LOGIN_PATH}?${params.toString()}`;
 }
 
+export const ONBOARDING_PATH = "/onboarding";
+
 export type AfterLoginMeDecision =
   | { kind: "allow"; me: MeResult }
+  | { kind: "needs_onboarding" }
   | { kind: "deny_membership" }
   | { kind: "unauthorized" }
   | { kind: "unavailable" };
+
+function readMeError(body: unknown): string {
+  if (
+    body &&
+    typeof body === "object" &&
+    "error" in body &&
+    typeof (body as { error: unknown }).error === "string"
+  ) {
+    return (body as { error: string }).error;
+  }
+  return "";
+}
 
 export function decideAfterLoginFromMe(options: {
   status: number | null;
@@ -54,6 +69,10 @@ export function decideAfterLoginFromMe(options: {
   }
 
   if (status === 403) {
+    const error = readMeError(options.body);
+    if (/user is not provisioned/i.test(error)) {
+      return { kind: "needs_onboarding" };
+    }
     return { kind: "deny_membership" };
   }
 
@@ -70,7 +89,7 @@ export function decideAfterLoginFromMe(options: {
   }
 
   if (options.body.memberships.length === 0) {
-    return { kind: "deny_membership" };
+    return { kind: "needs_onboarding" };
   }
 
   return { kind: "allow", me: options.body };
