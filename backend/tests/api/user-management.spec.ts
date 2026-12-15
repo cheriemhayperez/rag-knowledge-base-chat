@@ -404,6 +404,59 @@ test.describe("User management API", () => {
     }
   });
 
+  test("invitation list does not expose raw lastEmailError details", async () => {
+    await ensureIsolatedBusiness();
+    await cleanupIsolatedBusiness();
+    invitationEmailMock.reset();
+    invitationEmailMock.install();
+
+    await ensureTestMembership({
+      auth0Sub: "auth0|um-invite-list",
+      businessId: TEST_BUSINESS_UM,
+      role: "owner",
+      email: "iso.invite.list@example.test",
+    });
+
+    try {
+      await withTestServer(createTestApp(), async (baseUrl) => {
+        const headers = await authHeaders("auth0|um-invite-list", {
+          businessId: TEST_BUSINESS_UM,
+        });
+        const email = uniqueEmail("list.sanitize");
+        const create = await fetch(`${baseUrl}/api/users/invitations`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ email, role: "member" }),
+        });
+        const created = await create.json();
+        expect(create.status).toBe(201);
+
+        const rawError = "Resend 500 upstream: rate limited for tenant";
+        await pool.query(
+          `UPDATE invitations SET last_email_error = $1 WHERE id = $2`,
+          [rawError, created.invitation.id],
+        );
+
+        const list = await fetch(`${baseUrl}/api/users/invitations`, {
+          headers,
+        });
+        const body = await list.json();
+        expect(list.status).toBe(200);
+        const row = body.invitations.find(
+          (invitation: { id: string }) =>
+            invitation.id === created.invitation.id,
+        );
+        expect(row?.lastEmailError).toBe("delivery_failed");
+        expect(JSON.stringify(body)).not.toMatch(/Resend 500|rate limited/i);
+      });
+    } finally {
+      await cleanupIsolatedBusiness();
+      await pool.query(`DELETE FROM users WHERE auth0_sub = $1`, [
+        "auth0|um-invite-list",
+      ]);
+    }
+  });
+
   test("create invitation ignores client businessId and uses auth tenant", async () => {
     await seedRolesOnSharedBusiness();
     invitationEmailMock.reset();

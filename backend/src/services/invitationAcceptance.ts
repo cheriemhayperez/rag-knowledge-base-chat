@@ -1,58 +1,21 @@
+
 import type { PoolClient } from "pg";
 import { acceptTrustedGoogleIdentity } from "../auth/trustedGoogleIdentity.js";
 import type { AuthPayload } from "../types/auth.js";
 import { pool } from "../config/database.js";
 import { hashInvitationToken } from "../utils/invitationToken.js";
-import {
-  InvitationError,
-  type InvitationRole,
-} from "./invitations.js";
+import type {
+  AcceptInvitationResult,
+  InvitationRole,
+  InvitationLockRow,
+  RedeemSessionRow,
+  RedeemSessionLookupRow,
+  UserRow,
+  MembershipRow,
+} from "../types/invitation.js";
+import { InvitationError } from "./invitations.js";
 
-export type AcceptInvitationResult = {
-  invitationId: string;
-  businessId: string;
-  role: InvitationRole;
-  userId: string;
-  idempotent: boolean;
-};
-
-type InvitationLockRow = {
-  id: string;
-  businessId: string;
-  emailNormalized: string;
-  role: string;
-  status: string;
-  expiresAt: Date;
-  acceptedAuth0Sub: string | null;
-  acceptedUserId: string | null;
-};
-
-type RedeemSessionRow = {
-  id: string;
-  invitationId: string;
-  expiresAt: Date;
-  consumedAt: Date | null;
-  revokedAt: Date | null;
-};
-
-type RedeemSessionLookupRow = {
-  id: string;
-  invitationId: string;
-};
-
-type UserRow = {
-  id: string;
-  auth0Sub: string;
-  email: string | null;
-  status: string;
-};
-
-type MembershipRow = {
-  id: string;
-  businessId: string;
-  role: string;
-  status: string;
-};
+export type { AcceptInvitationResult };
 
 const INVITATION_LOCK_SELECT = `
   id,

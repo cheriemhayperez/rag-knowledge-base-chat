@@ -2,7 +2,13 @@ import { pool } from "../config/database.js";
 import { chunkText } from "../utils/chunkText.js";
 import { extractTextFromPdfData } from "../utils/extractPdfText.js";
 import { assertUuid } from "../utils/uuid.js";
+import type {
+  IngestDocumentInput,
+  IngestDocumentResult,
+} from "../types/documents.js";
 import { embedTexts } from "./embeddings.js";
+
+export type { IngestDocumentInput, IngestDocumentResult };
 
 export class IngestError extends Error {
   readonly statusCode: number;
@@ -13,23 +19,6 @@ export class IngestError extends Error {
     this.statusCode = statusCode;
   }
 }
-
-export type IngestDocumentInput = {
-  /** Temporary testing selector — not authorization. Must exist in businesses. */
-  businessId: string;
-  filename: string;
-  fileType: string;
-  data: Buffer;
-};
-
-export type IngestDocumentResult = {
-  documentId: string;
-  businessId: string;
-  filename: string;
-  fileType: string;
-  status: "ready";
-  chunkCount: number;
-};
 
 /** Format a float vector for pgvector: '[0.1,0.2,...]'::vector */
 function toVectorLiteral(values: number[]): string {

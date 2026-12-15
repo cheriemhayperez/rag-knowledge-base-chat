@@ -1,28 +1,15 @@
 import { pool } from "../config/database.js";
 import { findUserByAuth0Sub } from "./users.js";
 import { listActiveMembershipsForUser } from "./memberships.js";
+import type { LoginAccessDecision } from "../types/business.js";
 import { normalizeInvitationEmail } from "../utils/invitationToken.js";
 
-export type LoginAccessDecision =
-  | {
-      allow: true;
-      reason: "active_membership" | "pending_invitation";
-    }
-  | {
-      allow: false;
-      reason:
-        | "disabled"
-        | "revoked"
-        | "no_membership"
-        | "invalid_subject"
-        | "error";
-      message: string;
-    };
+export type { LoginAccessDecision };
 
 /**
  * Auth0 Post-Login membership gate.
  * Identity is Auth0 `sub` only. Email is used solely to detect a pending
- * invitation for onboarding users who are not yet members.
+ * invitation. Does not grant the owner role — business creation does that.
  */
 export async function evaluateLoginAccess(options: {
   auth0Sub: string;
@@ -78,8 +65,8 @@ export async function evaluateLoginAccess(options: {
       }
     }
 
-    // No active membership (and no revoked row): allow only when a pending
-    // invitation exists for the Auth0 email (onboarding / invite accept).
+    // No active membership and no revoked row: invitees continue to accept;
+    // everyone else may authenticate and create a business (owner via API).
     const emailNormalized = options.email
       ? normalizeInvitationEmail(options.email)
       : "";
@@ -87,11 +74,7 @@ export async function evaluateLoginAccess(options: {
       return { allow: true, reason: "pending_invitation" };
     }
 
-    return {
-      allow: false,
-      reason: "no_membership",
-      message: "Access denied.",
-    };
+    return { allow: true, reason: "can_create_business" };
   } catch {
     return {
       allow: false,

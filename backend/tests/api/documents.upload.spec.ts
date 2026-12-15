@@ -3,6 +3,7 @@ import { withTestServer } from "../helpers/http.js";
 import {
   createEmptyBuffer,
   createInvalidPdfBytes,
+  createInvalidPdfWithHeader,
   createOversizedPdfBytes,
   createPdfOfExactSize,
   createSelectablePdf,
@@ -56,6 +57,50 @@ test.describe("POST /api/documents/upload", () => {
       expect(geminiMock.lastEmbedArgs?.config?.taskType).toBe(
         "RETRIEVAL_DOCUMENT",
       );
+    });
+  });
+
+  test("rejects a PDF extension with a non-PDF MIME type", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob([createSelectablePdf()], { type: "text/plain" }),
+        "sample.pdf",
+      );
+
+      const response = await fetch(`${baseUrl}/api/documents/upload`, {
+        method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
+        body: form,
+      });
+      const body = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(body.error).toMatch(/Only PDF files are allowed/i);
+      expect(geminiMock.lastEmbedArgs).toBeNull();
+    });
+  });
+
+  test("rejects a PDF MIME type with a non-PDF filename", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob([createSelectablePdf()], { type: "application/pdf" }),
+        "notes.txt",
+      );
+
+      const response = await fetch(`${baseUrl}/api/documents/upload`, {
+        method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
+        body: form,
+      });
+      const body = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(body.error).toMatch(/Only PDF files are allowed/i);
+      expect(geminiMock.lastEmbedArgs).toBeNull();
     });
   });
 
@@ -162,12 +207,34 @@ test.describe("POST /api/documents/upload", () => {
     });
   });
 
-  test("rejects invalid PDF bytes", async () => {
+  test("rejects bytes that are not a PDF even with PDF name and MIME", async () => {
     await withTestServer(createTestApp(), async (baseUrl) => {
       const form = new FormData();
       form.append(
         "file",
         new Blob([createInvalidPdfBytes()], { type: "application/pdf" }),
+        "bad.pdf",
+      );
+
+      const response = await fetch(`${baseUrl}/api/documents/upload`, {
+        method: "POST",
+        headers: await authHeaders(TEST_AUTH_SUB_A),
+        body: form,
+      });
+      const body = await response.json();
+
+      expect(response.status).toBe(400);
+      expect(body.error).toMatch(/Only PDF files are allowed/i);
+      expect(geminiMock.lastEmbedArgs).toBeNull();
+    });
+  });
+
+  test("rejects invalid PDF bytes that start with a PDF header", async () => {
+    await withTestServer(createTestApp(), async (baseUrl) => {
+      const form = new FormData();
+      form.append(
+        "file",
+        new Blob([createInvalidPdfWithHeader()], { type: "application/pdf" }),
         "bad.pdf",
       );
 

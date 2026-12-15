@@ -1,9 +1,18 @@
 import { pool } from "../config/database.js";
+import {
+  DEFAULT_RETRIEVE_LIMIT,
+  MAX_RETRIEVE_LIMIT,
+} from "../constants/rag.js";
+import type {
+  RetrieveChunksInput,
+  RetrieveChunksResult,
+  RetrievedChunk,
+} from "../types/retrieval.js";
 import { assertUuid as assertUuidValue } from "../utils/uuid.js";
 import { embedText } from "./embeddings.js";
 
-export const DEFAULT_RETRIEVE_LIMIT = 5;
-export const MAX_RETRIEVE_LIMIT = 20;
+export { DEFAULT_RETRIEVE_LIMIT, MAX_RETRIEVE_LIMIT };
+export type { RetrieveChunksInput, RetrieveChunksResult, RetrievedChunk };
 
 export class RetrieveError extends Error {
   readonly statusCode: number;
@@ -14,30 +23,6 @@ export class RetrieveError extends Error {
     this.statusCode = statusCode;
   }
 }
-
-export type RetrieveChunksInput = {
-  /** Temporary testing selector — not authorization. Must exist in businesses. */
-  businessId: string;
-  question: string;
-  limit?: number;
-  documentIds?: string[];
-};
-
-export type RetrievedChunk = {
-  chunkId: string;
-  documentId: string;
-  filename: string;
-  chunkIndex: number;
-  content: string;
-  similarity: number;
-};
-
-export type RetrieveChunksResult = {
-  businessId: string;
-  question: string;
-  limit: number;
-  results: RetrievedChunk[];
-};
 
 type RetrieveRow = {
   chunkId: string;

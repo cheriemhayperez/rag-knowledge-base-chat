@@ -1,20 +1,12 @@
 import { pool } from "../config/database.js";
+import type {
+  AppUser,
+  ProvisionedUserResult,
+  UserStatus,
+  UserRow,
+} from "../types/user.js";
 
-export type UserStatus = "active" | "disabled";
-
-export type AppUser = {
-  id: string;
-  auth0Sub: string;
-  email: string | null;
-  status: UserStatus;
-};
-
-type UserRow = {
-  id: string;
-  auth0Sub: string;
-  email: string | null;
-  status: string;
-};
+export type { AppUser, ProvisionedUserResult, UserStatus };
 
 function toAppUser(row: UserRow): AppUser | null {
   if (row.status !== "active" && row.status !== "disabled") {
@@ -54,10 +46,6 @@ export async function findUserByAuth0Sub(
   }
   return toAppUser(result.rows[0]!);
 }
-
-export type ProvisionedUserResult =
-  | { ok: true; user: AppUser }
-  | { ok: false; statusCode: 401 | 403; error: string };
 
 export async function loadProvisionedUser(
   auth0Sub: string | null | undefined,

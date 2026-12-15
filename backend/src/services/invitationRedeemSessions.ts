@@ -5,51 +5,23 @@ import {
   hashInvitationToken,
   redeemSessionExpiresAt,
 } from "../utils/invitationToken.js";
-import {
-  InvitationError,
-  type InvitationRole,
-  type InvitationStatus,
-} from "./invitations.js";
+import type {
+  InvitationRole,
+  InvitationStatus,
+  RedeemInvitationMetadata,
+  StartRedemptionResult,
+  ValidatedRedeemSession,
+  RedemptionInvitationLockRow,
+  RedeemSessionRow,
+  RedeemSessionLookupRow,
+  RedeemSessionLockHooksForTests,
+} from "../types/invitation.js";
+import { InvitationError } from "./invitations.js";
 
-export type RedeemInvitationMetadata = {
-  id: string;
-  businessId: string;
-  role: InvitationRole;
-  expiresAt: Date;
-};
-
-export type StartRedemptionResult = {
-  redeemSessionId: string;
-  invitation: RedeemInvitationMetadata;
-  expiresAt: Date;
-};
-
-export type ValidatedRedeemSession = {
-  sessionId: string;
-  invitationId: string;
-  sessionExpiresAt: Date;
-  invitation: RedeemInvitationMetadata;
-};
-
-type InvitationLockRow = {
-  id: string;
-  businessId: string;
-  role: string;
-  status: string;
-  expiresAt: Date;
-};
-
-type RedeemSessionRow = {
-  id: string;
-  invitationId: string;
-  expiresAt: Date;
-  consumedAt: Date | null;
-  revokedAt: Date | null;
-};
-
-type RedeemSessionLookupRow = {
-  id: string;
-  invitationId: string;
+export type {
+  RedeemInvitationMetadata,
+  StartRedemptionResult,
+  ValidatedRedeemSession,
 };
 
 const INVITATION_LOCK_SELECT = `
@@ -72,14 +44,6 @@ const REDEEM_SESSION_SELECT = `
  * Test-only synchronization points for lock-order / race regressions.
  * Production callers must leave this unset.
  */
-export type RedeemSessionLockHooksForTests = {
-  /** After invitation FOR UPDATE is held (start + validate). */
-  afterInvitationLocked?: () => Promise<void>;
-  /** After unlocked session lookup in validate (before invitation lock). */
-  afterUnlockedSessionLookup?: () => Promise<void>;
-  /** After session FOR UPDATE is held in validate. */
-  afterSessionLocked?: () => Promise<void>;
-};
 
 let redeemSessionLockHooksForTests: RedeemSessionLockHooksForTests | null =
   null;
@@ -111,7 +75,7 @@ function toStatus(status: string): InvitationStatus | null {
   return null;
 }
 
-function assertPendingInvitation(row: InvitationLockRow): RedeemInvitationMetadata {
+function assertPendingInvitation(row: RedemptionInvitationLockRow): RedeemInvitationMetadata {
   const role = toRole(row.role);
   const status = toStatus(row.status);
   if (!role || !status) {
@@ -175,7 +139,7 @@ export async function startInvitationRedemption(
   try {
     await client.query("BEGIN");
 
-    const locked = await client.query<InvitationLockRow>(
+    const locked = await client.query<RedemptionInvitationLockRow>(
       `SELECT ${INVITATION_LOCK_SELECT}
        FROM invitations
        WHERE token_hash = $1
@@ -292,7 +256,7 @@ export async function validateInvitationRedemptionSession(
     }
 
     // 1) Invitation first
-    const lockedInvite = await client.query<InvitationLockRow>(
+    const lockedInvite = await client.query<RedemptionInvitationLockRow>(
       `SELECT ${INVITATION_LOCK_SELECT}
        FROM invitations
        WHERE id = $1

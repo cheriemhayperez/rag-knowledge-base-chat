@@ -43,6 +43,10 @@ export function createInvalidPdfBytes(): Buffer {
   return Buffer.from("this is not a pdf file", "utf8");
 }
 
+export function createInvalidPdfWithHeader(): Buffer {
+  return Buffer.from("%PDF-1.4\nthis is not a valid pdf body", "utf8");
+}
+
 export function createPdfOfExactSize(
   byteLength: number,
   text = "Boundary size refund policy allows returns within 30 days.",

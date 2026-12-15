@@ -21,7 +21,7 @@ const upload = multer({
   fileFilter(_req, file, callback) {
     const isPdfMime = file.mimetype === "application/pdf";
     const isPdfName = file.originalname.toLowerCase().endsWith(".pdf");
-    if (!isPdfMime && !isPdfName) {
+    if (!isPdfMime || !isPdfName) {
       callback(new Error("Only PDF files are allowed"));
       return;
     }
@@ -97,6 +97,14 @@ documentsRouter.post("/upload", (req, res) => {
           .status(400)
           .json({ error: "PDF file is required (field name: file)" });
         return;
+      }
+
+      if (req.file.buffer.length > 0) {
+        const magic = req.file.buffer.subarray(0, 5).toString("latin1");
+        if (magic !== "%PDF-") {
+          res.status(400).json({ error: "Only PDF files are allowed" });
+          return;
+        }
       }
 
       logInfo("Processing PDF document");
