@@ -9,34 +9,23 @@ import {
 } from "../config/env.js";
 import { pool } from "../config/database.js";
 import { hashInvitationToken } from "../utils/invitationToken.js";
+import { RESEND_ONBOARDING_FROM } from "../constants/email.js";
+import type {
+  InvitationEmailClient,
+  InvitationEmailSendInput,
+  InvitationEmailSendResult,
+} from "../types/invitation.js";
 import {
   getInvitationById,
   InvitationError,
   type InvitationRecord,
 } from "./invitations.js";
 
-
-/** Resend's shared testing sender (not a secret). Dev/test only. */
-export const RESEND_ONBOARDING_FROM =
-  "KnowledgeBaseChat <onboarding@resend.dev>";
-
-export type InvitationEmailSendInput = {
-  from: string;
-  to: string;
-  subject: string;
-  html: string;
-  text: string;
-};
-
-export type InvitationEmailSendResult = {
-  id: string;
-};
-
-export type InvitationEmailClient = {
-  send: (
-    payload: InvitationEmailSendInput,
-    options: { idempotencyKey: string },
-  ) => Promise<InvitationEmailSendResult>;
+export { RESEND_ONBOARDING_FROM };
+export type {
+  InvitationEmailClient,
+  InvitationEmailSendInput,
+  InvitationEmailSendResult,
 };
 
 let clientOverrideForTests: InvitationEmailClient | null = null;
