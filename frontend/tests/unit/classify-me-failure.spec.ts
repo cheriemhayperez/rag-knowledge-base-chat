@@ -14,15 +14,23 @@ test.describe("classifyClientMeFailure", () => {
     ).toBe("unauthorized");
   });
 
-  test("403 is confirmed membership deny", () => {
+  test("403 disabled or revoked is membership deny", () => {
     expect(
       classifyClientMeFailure(new ApiError("User is disabled", 403)),
     ).toBe("deny_membership");
     expect(
       classifyClientMeFailure(
-        new ApiError("User is not provisioned", 403),
+        new ApiError("Membership was revoked", 403),
       ),
     ).toBe("deny_membership");
+  });
+
+  test("403 unprovisioned needs onboarding", () => {
+    expect(
+      classifyClientMeFailure(
+        new ApiError("User is not provisioned", 403),
+      ),
+    ).toBe("needs_onboarding");
   });
 
   test("network status 0 and 5xx are unavailable", () => {
