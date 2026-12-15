@@ -3,35 +3,42 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMembership } from "@/features/auth/hooks/useMembership";
 import { listDocuments } from "@/features/documents/api/documents";
-import type { DocumentListItem } from "@/features/documents/types/documents";
+import {
+  documentListCacheIsFresh,
+  readDocumentListCache,
+  writeDocumentListCache,
+} from "@/features/documents/document-cache";
+import { toDocumentListItem } from "@/features/documents/map-document";
+import type {
+  DocumentListItem,
+  ListDocumentsResult,
+} from "@/features/documents/types/documents";
 import { ApiError } from "@/lib/api/errors";
 
-export function toDocumentListItem(input: {
-  documentId: string;
-  filename: string;
-  status: string;
-  chunkCount: number;
-  createdAt?: string;
-  uploadedAt?: string;
-}): DocumentListItem {
-  return {
-    documentId: input.documentId,
-    filename: input.filename,
-    status: input.status,
-    chunkCount: input.chunkCount,
-    uploadedAt: input.uploadedAt ?? input.createdAt ?? new Date().toISOString(),
-  };
+function itemsFromList(result: ListDocumentsResult): DocumentListItem[] {
+  return result.documents.map((doc) =>
+    toDocumentListItem({
+      documentId: doc.documentId,
+      filename: doc.filename,
+      status: doc.status,
+      chunkCount: doc.chunkCount,
+      createdAt: doc.createdAt,
+    }),
+  );
 }
 
 export function useDocuments() {
   const { selected, loading: membershipLoading } = useMembership();
   const businessId = selected?.businessId ?? "";
   const businessConfigured = businessId.length > 0;
+  const cached = businessId ? readDocumentListCache(businessId) : null;
 
-  const [documents, setDocuments] = useState<DocumentListItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [documents, setDocumentsState] = useState<DocumentListItem[]>(
+    cached ?? [],
+  );
+  const [loading, setLoading] = useState(!cached);
   const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(Boolean(cached));
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -41,62 +48,28 @@ export function useDocuments() {
     };
   }, []);
 
-  const reload = useCallback(async () => {
-    if (!businessConfigured || membershipLoading) {
-      setDocuments([]);
-      setLoading(false);
-      setLoaded(!membershipLoading);
-      setError(null);
-      return;
-    }
+  const setDocuments = useCallback(
+    (
+      next:
+        | DocumentListItem[]
+        | ((current: DocumentListItem[]) => DocumentListItem[]),
+    ) => {
+      setDocumentsState((current) => {
+        const resolved = typeof next === "function" ? next(current) : next;
+        if (businessId) {
+          writeDocumentListCache(businessId, resolved);
+        }
+        return resolved;
+      });
+    },
+    [businessId],
+  );
 
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await listDocuments();
-      if (!mountedRef.current) {
-        return;
-      }
-      setDocuments(
-        result.documents.map((doc) =>
-          toDocumentListItem({
-            documentId: doc.documentId,
-            filename: doc.filename,
-            status: doc.status,
-            chunkCount: doc.chunkCount,
-            createdAt: doc.createdAt,
-          }),
-        ),
-      );
-    } catch (err) {
-      if (!mountedRef.current) {
-        return;
-      }
-      setDocuments([]);
-      if (err instanceof ApiError || err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Failed to load documents.");
-      }
-    } finally {
-      if (mountedRef.current) {
-        setLoading(false);
-        setLoaded(true);
-      }
-    }
-  }, [businessConfigured, businessId, membershipLoading]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const controller = new AbortController();
-
-    async function load() {
-      if (membershipLoading) {
-        return;
-      }
-      if (!businessConfigured) {
-        if (!cancelled && mountedRef.current) {
-          setDocuments([]);
+  const fetchList = useCallback(
+    async (signal?: AbortSignal, background = false) => {
+      if (!businessConfigured || membershipLoading) {
+        if (!membershipLoading) {
+          setDocumentsState([]);
           setLoading(false);
           setLoaded(true);
           setError(null);
@@ -104,53 +77,63 @@ export function useDocuments() {
         return;
       }
 
-      setLoading(true);
-      setError(null);
+      if (!background) {
+        setLoading(true);
+        setError(null);
+      }
+
       try {
-        const result = await listDocuments({
-          signal: controller.signal,
-        });
-        if (cancelled || !mountedRef.current) {
+        const result = await listDocuments({ signal });
+        if (!mountedRef.current || signal?.aborted) {
           return;
         }
-        setDocuments(
-          result.documents.map((doc) =>
-            toDocumentListItem({
-              documentId: doc.documentId,
-              filename: doc.filename,
-              status: doc.status,
-              chunkCount: doc.chunkCount,
-              createdAt: doc.createdAt,
-            }),
-          ),
-        );
+        const items = itemsFromList(result);
+        writeDocumentListCache(businessId, items);
+        setDocumentsState(items);
+        setError(null);
       } catch (err) {
-        if (cancelled || !mountedRef.current) {
+        if (!mountedRef.current || signal?.aborted) {
           return;
         }
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
         }
-        setDocuments([]);
+        if (!background) {
+          setDocumentsState([]);
+        }
         if (err instanceof ApiError || err instanceof Error) {
           setError(err.message);
         } else {
           setError("Failed to load documents.");
         }
       } finally {
-        if (!cancelled && mountedRef.current) {
+        if (mountedRef.current && !signal?.aborted) {
           setLoading(false);
           setLoaded(true);
         }
       }
+    },
+    [businessConfigured, businessId, membershipLoading],
+  );
+
+  const reload = useCallback(async () => {
+    await fetchList(undefined, false);
+  }, [fetchList]);
+
+  useEffect(() => {
+    if (membershipLoading) {
+      return;
     }
 
-    void load();
+    const controller = new AbortController();
+    const hasCache = Boolean(businessId && readDocumentListCache(businessId));
+    const fresh = businessId ? documentListCacheIsFresh(businessId) : false;
+    void fetchList(controller.signal, hasCache || fresh);
+
     return () => {
-      cancelled = true;
       controller.abort();
     };
-  }, [businessConfigured, businessId, membershipLoading]);
+  }, [businessConfigured, businessId, membershipLoading, fetchList]);
 
   function dismissError() {
     setError(null);
@@ -163,7 +146,7 @@ export function useDocuments() {
   return {
     documents,
     setDocuments,
-    loading: membershipLoading || loading,
+    loading: membershipLoading || (loading && !cached),
     loaded: !membershipLoading && loaded,
     error,
     dismissError,

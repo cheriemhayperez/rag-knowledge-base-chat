@@ -2,6 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { askQuestion } from "@/features/chat/api/chat";
+import {
+  clearChatSession,
+  readChatSession,
+  writeChatSession,
+} from "@/features/chat/chat-session-cache";
 import type {
   AskQuestionOptions,
   ChatHistoryMessage,
@@ -32,8 +37,11 @@ export function useChat() {
   const businessId = selected?.businessId ?? "";
   const businessConfigured = businessId.length > 0;
 
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [draft, setDraft] = useState("");
+  const cached = businessId ? readChatSession(businessId) : null;
+  const [messages, setMessages] = useState<ChatMessage[]>(
+    cached?.messages ?? [],
+  );
+  const [draft, setDraft] = useState(cached?.draft ?? "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const sendingRef = useRef(false);
@@ -54,6 +62,13 @@ export function useChat() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!businessId) {
+      return;
+    }
+    writeChatSession(businessId, messages, draft);
+  }, [businessId, messages, draft]);
+
   function dismissError() {
     setError(null);
   }
@@ -66,6 +81,7 @@ export function useChat() {
     setMessages([]);
     setError(null);
     setDraft("");
+    clearChatSession();
   }
 
   async function sendQuestion(
