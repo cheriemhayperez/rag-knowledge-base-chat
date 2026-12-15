@@ -1,5 +1,13 @@
 import { pool } from "../config/database.js";
+import type {
+  DocumentRow,
+  ListDocumentsInput,
+  ListDocumentsResult,
+  ListedDocument,
+} from "../types/documents.js";
 import { assertUuid } from "../utils/uuid.js";
+
+export type { ListDocumentsInput, ListDocumentsResult, ListedDocument };
 
 export class ListDocumentsError extends Error {
   readonly statusCode: number;
@@ -10,37 +18,6 @@ export class ListDocumentsError extends Error {
     this.statusCode = statusCode;
   }
 }
-
-export type ListDocumentsInput = {
-  /** Temporary testing selector — not authorization. Must exist in businesses. */
-  businessId: string;
-};
-
-export type ListedDocument = {
-  documentId: string;
-  businessId: string;
-  filename: string;
-  fileType: string;
-  status: string;
-  chunkCount: number;
-  createdAt: string;
-};
-
-export type ListDocumentsResult = {
-  businessId: string;
-  documents: ListedDocument[];
-};
-
-type DocumentRow = {
-  documentId: string;
-  businessId: string;
-  filename: string;
-  fileType: string;
-  status: string;
-  chunkCount: string | number;
-  createdAt: Date | string;
-};
-
 
 export async function listDocuments(
   input: ListDocumentsInput,
