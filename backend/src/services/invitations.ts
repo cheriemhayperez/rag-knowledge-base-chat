@@ -6,13 +6,23 @@ import {
   normalizeInvitationEmail,
 } from "../utils/invitationToken.js";
 import { assertUuid } from "../utils/uuid.js";
+import type {
+  CreateInvitationInput,
+  CreateInvitationResult,
+  InvitationRecord,
+  InvitationRole,
+  InvitationStatus,
+  ResendInvitationResult,
+} from "../types/invitation.js";
 
-export type InvitationRole = "admin" | "member";
-export type InvitationStatus =
-  | "pending"
-  | "accepted"
-  | "expired"
-  | "revoked";
+export type {
+  CreateInvitationInput,
+  CreateInvitationResult,
+  InvitationRecord,
+  InvitationRole,
+  InvitationStatus,
+  ResendInvitationResult,
+};
 
 export class InvitationError extends Error {
   readonly statusCode: number;
@@ -23,24 +33,6 @@ export class InvitationError extends Error {
     this.statusCode = statusCode;
   }
 }
-
-export type InvitationRecord = {
-  id: string;
-  businessId: string;
-  email: string;
-  emailNormalized: string;
-  role: InvitationRole;
-  invitedByUserId: string;
-  status: InvitationStatus;
-  expiresAt: Date;
-  acceptedUserId: string | null;
-  acceptedAt: Date | null;
-  acceptedAuth0Sub: string | null;
-  lastEmailError: string | null;
-  emailLastSentAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
 
 type InvitationRow = {
   id: string;
@@ -162,18 +154,6 @@ async function markExpiredIfNeeded(
   return toInvitationRecord(updated.rows[0]!);
 }
 
-export type CreateInvitationInput = {
-  businessId: string;
-  invitedByUserId: string;
-  email: string;
-  role: string;
-};
-
-export type CreateInvitationResult = {
-  invitation: InvitationRecord;
-  rawToken: string;
-};
-
 export async function createInvitation(
   input: CreateInvitationInput,
 ): Promise<CreateInvitationResult> {
@@ -236,11 +216,6 @@ export async function createInvitation(
     throw error;
   }
 }
-
-export type ResendInvitationResult = {
-  invitation: InvitationRecord;
-  rawToken: string;
-};
 
 export async function resendInvitation(
   invitationId: string,
@@ -441,6 +416,33 @@ export async function findPendingInvitationByRawToken(
   } finally {
     client.release();
   }
+}
+
+/** Team list: one query, no token fields. */
+export async function listInvitationsByBusiness(
+  businessId: string,
+  statuses: InvitationStatus[],
+): Promise<InvitationRecord[]> {
+  const id = assertUuid(businessId, "businessId", InvitationError);
+  if (statuses.length === 0) {
+    return [];
+  }
+  const result = await pool.query<InvitationRow>(
+    `SELECT ${INVITATION_SELECT}
+     FROM invitations
+     WHERE business_id = $1
+       AND status = ANY($2::text[])
+     ORDER BY created_at DESC`,
+    [id, statuses],
+  );
+  const invitations: InvitationRecord[] = [];
+  for (const row of result.rows) {
+    const marked = await markExpiredIfNeeded(pool, row);
+    if (marked) {
+      invitations.push(marked);
+    }
+  }
+  return invitations;
 }
 
 /** Test/helper: load invitation metadata by id without token fields. */
