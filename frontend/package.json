@@ -2,13 +2,15 @@
   "name": "knowledgebasechat-frontend",
   "version": "0.0.0",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
-  },
+"scripts": {
+  "dev": "npm run dev:local",
+  "dev:local": "next dev",
+  "dev:prod": "NODE_ENV=production next dev",
+  "build": "next build",
+  "start": "next start",
+  "test:e2e": "playwright test",
+  "test:e2e:ui": "playwright test --ui"
+},
   "dependencies": {
     "@auth0/nextjs-auth0": "^4.33.0",
     "axios": "^1.22.0",
