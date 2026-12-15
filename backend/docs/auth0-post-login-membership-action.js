@@ -1,8 +1,9 @@
 /**
  * Auth0 Post-Login Action — KnowledgeBaseChat
  *
- * Adds identity claims to the API access token and checks
- * whether the user has an active membership.
+ * Adds identity claims to the API access token and checks whether
+ * the user may continue (active membership, pending invitation, or
+ * eligible to create a business). Does not grant the owner role.
  *
  * Required Auth0 Action Secrets:
  * - MEMBERSHIP_CHECK_URL

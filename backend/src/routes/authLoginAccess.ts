@@ -7,23 +7,14 @@ export const authLoginAccessRouter = Router();
 
 function readPresentedSecret(req: {
   header(name: string): string | undefined;
-  body?: unknown;
 }): string {
-  const header =
-    req.header("x-action-secret")?.trim() ||
-    req.header("authorization")?.trim() ||
-    "";
-  if (header.toLowerCase().startsWith("bearer ")) {
-    return header.slice("bearer ".length).trim();
+  const actionHeader = req.header("x-action-secret")?.trim() ?? "";
+  if (actionHeader) {
+    return actionHeader;
   }
-  if (header) {
-    return header;
-  }
-  if (req.body && typeof req.body === "object" && !Array.isArray(req.body)) {
-    const fromBody = (req.body as Record<string, unknown>).actionSecret;
-    if (typeof fromBody === "string") {
-      return fromBody.trim();
-    }
+  const authorization = req.header("authorization")?.trim() ?? "";
+  if (authorization.toLowerCase().startsWith("bearer ")) {
+    return authorization.slice("bearer ".length).trim();
   }
   return "";
 }

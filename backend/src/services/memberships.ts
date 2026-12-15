@@ -1,11 +1,9 @@
 import { pool } from "../config/database.js";
-import type { BusinessMembership, MembershipRole } from "../types/auth.js";
-import { UUID_RE } from "../utils/uuid.js";
+import type { BusinessMembership } from "../types/auth.js";
+import type { ResolveBusinessResult, MembershipRow } from "../types/business.js";
 
-type MembershipRow = {
-  businessId: string;
-  role: string;
-};
+export type { ResolveBusinessResult };
+import { UUID_RE } from "../utils/uuid.js";
 
 function toMembership(row: MembershipRow): BusinessMembership | null {
   if (
@@ -38,10 +36,20 @@ export async function listActiveMembershipsForUser(
     .filter((row): row is BusinessMembership => row !== null);
 }
 
-export type ResolveBusinessResult =
-  | { ok: true; businessId: string; role: MembershipRole }
-  | { ok: false; statusCode: 403; error: string };
-  
+
+export async function hasAnyMembershipForUser(
+  userId: string,
+): Promise<boolean> {
+  const result = await pool.query(
+    `SELECT 1
+     FROM business_memberships
+     WHERE user_id = $1
+     LIMIT 1`,
+    [userId],
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
 export function resolveAuthorizedBusiness(
   memberships: BusinessMembership[],
   requestedBusinessId: string | undefined,

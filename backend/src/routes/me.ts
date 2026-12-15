@@ -1,5 +1,8 @@
 import { Router } from "express";
-import { listActiveMembershipsForUser } from "../services/memberships.js";
+import {
+  hasAnyMembershipForUser,
+  listActiveMembershipsForUser,
+} from "../services/memberships.js";
 import { loadProvisionedUser } from "../services/users.js";
 
 export const meRouter = Router();
@@ -13,6 +16,13 @@ meRouter.get("/", async (req, res) => {
     }
 
     const memberships = await listActiveMembershipsForUser(loaded.user.id);
+    if (memberships.length === 0) {
+      const hadMembership = await hasAnyMembershipForUser(loaded.user.id);
+      if (hadMembership) {
+        res.status(403).json({ error: "Membership was revoked" });
+        return;
+      }
+    }
 
     res.status(200).json({
       user: {
