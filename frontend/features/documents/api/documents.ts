@@ -1,5 +1,5 @@
 import { fetchJson } from "@/lib/api/client";
-import { getApiBaseUrl } from "@/lib/config";
+import { apiUrl } from "@/lib/api/url";
 import type {
   ListDocumentsResult,
   UploadDocumentResult,
@@ -52,7 +52,7 @@ export async function listDocuments(options?: {
   signal?: AbortSignal;
 }): Promise<ListDocumentsResult> {
   return fetchJson(
-    `${getApiBaseUrl()}/api/documents`,
+    apiUrl("/api/documents"),
     {
       signal: options?.signal,
       headers: { Accept: "application/json" },
@@ -73,7 +73,7 @@ export async function uploadDocument(
   formData.append("file", file);
 
   return fetchJson(
-    `${getApiBaseUrl()}/api/documents/upload`,
+    apiUrl("/api/documents/upload"),
     {
       method: "POST",
       headers: { Accept: "application/json" },

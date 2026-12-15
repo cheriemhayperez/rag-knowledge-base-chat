@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import type { ChatMessage as ChatMessageType, ChatSource } from "@/features/chat/types/chat";
+import type {
+  AnswerBlock,
+  ChatMessageProps,
+  ChatSource,
+} from "@/features/chat/types/chat";
 import {
   BrainAvatar,
   ChevronIcon,
@@ -24,10 +28,6 @@ function uniqueSources(sources: ChatSource[]): ChatSource[] {
     (a, b) => b.similarity - a.similarity,
   );
 }
-
-type AnswerBlock =
-  | { type: "paragraph"; text: string }
-  | { type: "list"; items: string[] };
 
 function renderInlineMarkdown(text: string): ReactNode[] {
   const parts: ReactNode[] = [];
@@ -189,10 +189,6 @@ function SourcePanel({ sources }: { sources: ChatSource[] }) {
     </div>
   );
 }
-
-type ChatMessageProps = {
-  message: ChatMessageType;
-};
 
 export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === "user";

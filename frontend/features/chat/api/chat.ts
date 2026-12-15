@@ -1,5 +1,5 @@
 import { fetchJson } from "@/lib/api/client";
-import { getApiBaseUrl } from "@/lib/config";
+import { apiUrl } from "@/lib/api/url";
 import type {
   AskQuestionOptions,
   ChatAnswerResult,
@@ -66,7 +66,7 @@ export async function askQuestion(
   }
 
   return fetchJson(
-    `${getApiBaseUrl()}/api/chat`,
+    apiUrl("/api/chat"),
     {
       method: "POST",
       headers: {

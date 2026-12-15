@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { Button, Notice, Spinner } from "@/components/ui";
+import { TEAM_COPY } from "@/features/team/constants";
 import { useUserManagement } from "@/features/team/hooks/useUserManagement";
-import { AddUserDialog } from "./AddUserDialog";
-import { InvitationsTable } from "./InvitationsTable";
-import { MembersTable } from "./MembersTable";
+import { AddUser } from "./AddUser";
+import { InvitationsSection } from "./InvitationsSection";
+import { MembersSection } from "./MembersSection";
 import styles from "./UsersSection.module.css";
 
 export function UsersSection() {
@@ -16,7 +17,7 @@ export function UsersSection() {
     return (
       <div className={styles.loading} data-testid="users-loading">
         <Spinner size="sm" />
-        Loading users…
+        {TEAM_COPY.loading}
       </div>
     );
   }
@@ -24,7 +25,7 @@ export function UsersSection() {
   if (state.forbidden) {
     return (
       <p className={styles.forbidden} data-testid="users-forbidden">
-        You need an owner or admin role to manage users for this business.
+        {TEAM_COPY.forbidden}
       </p>
     );
   }
@@ -32,12 +33,6 @@ export function UsersSection() {
   return (
     <section className={styles.section} data-testid="users-section">
       <div className={styles.sectionHeader}>
-        <div className={styles.sectionCopy}>
-          <h2 className={styles.sectionTitle}>Users</h2>
-          <p className={styles.sectionLead}>
-            Manage members and send invitations for your business.
-          </p>
-        </div>
         <Button
           type="button"
           variant="primary"
@@ -45,7 +40,7 @@ export function UsersSection() {
           onClick={() => setDialogOpen(true)}
           data-testid="add-user-button"
         >
-          Add user
+          {TEAM_COPY.addButton}
         </Button>
       </div>
 
@@ -61,8 +56,8 @@ export function UsersSection() {
       ) : null}
 
       <div className={styles.block}>
-        <h3 className={styles.blockTitle}>Members</h3>
-        <MembersTable
+        <h3 className={styles.blockTitle}>{TEAM_COPY.membersTitle}</h3>
+        <MembersSection
           members={state.members}
           actorRole={state.actorRole}
           pending={state.actionPending}
@@ -76,8 +71,8 @@ export function UsersSection() {
       </div>
 
       <div className={styles.block}>
-        <h3 className={styles.blockTitle}>Invitations</h3>
-        <InvitationsTable
+        <h3 className={styles.blockTitle}>{TEAM_COPY.invitationsTitle}</h3>
+        <InvitationsSection
           invitations={state.invitations}
           pending={state.actionPending}
           onResend={(invitationId) => {
@@ -89,7 +84,7 @@ export function UsersSection() {
         />
       </div>
 
-      <AddUserDialog
+      <AddUser
         open={dialogOpen}
         pending={state.actionPending}
         onClose={() => setDialogOpen(false)}

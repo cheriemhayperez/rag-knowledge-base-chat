@@ -1,5 +1,5 @@
 import { fetchJson } from "@/lib/api/client";
-import { getApiBaseUrl } from "@/lib/config";
+import { apiUrl } from "@/lib/api/url";
 import type {
   InvitationRole,
   ListInvitationsResult,
@@ -13,10 +13,6 @@ function jsonHeaders(): HeadersInit {
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-}
-
-function apiUrl(path: string): string {
-  return `${getApiBaseUrl()}${path}`;
 }
 
 function isMember(value: unknown): value is ManagedMember {

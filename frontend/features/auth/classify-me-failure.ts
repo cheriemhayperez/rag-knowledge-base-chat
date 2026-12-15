@@ -1,9 +1,7 @@
+import type { ClientMeFailureKind } from "@/features/auth/types/access";
 import { ApiError } from "@/lib/api/errors";
 
-export type ClientMeFailureKind =
-  | "unauthorized"
-  | "deny_membership"
-  | "unavailable";
+export type { ClientMeFailureKind } from "@/features/auth/types/access";
 
 export function isAbortError(error: unknown): boolean {
   return (
@@ -21,6 +19,9 @@ export function classifyClientMeFailure(error: unknown): ClientMeFailureKind {
       return "unauthorized";
     }
     if (error.status === 403) {
+      if (/user is not provisioned/i.test(error.message)) {
+        return "needs_onboarding";
+      }
       return "deny_membership";
     }
     return "unavailable";

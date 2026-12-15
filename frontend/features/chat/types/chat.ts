@@ -40,3 +40,33 @@ export type AskQuestionOptions = {
   documentIds?: string[];
   messages?: ChatHistoryMessage[];
 };
+
+export type AnswerBlock =
+  | { type: "paragraph"; text: string }
+  | { type: "list"; items: string[] };
+
+export type ChatInputProps = {
+  value: string;
+  onChange: (value: string) => void;
+  onSend: () => void;
+  disabled?: boolean;
+  canSend: boolean;
+  sending: boolean;
+  isEmpty: boolean;
+  hint: string;
+};
+
+export type ChatMessageProps = {
+  message: ChatMessage;
+};
+
+export type MessageListProps = {
+  messages: ChatMessage[];
+  sending: boolean;
+  error?: string | null;
+  businessConfigured: boolean;
+  docCountLabel: string;
+  docsLoaded: boolean;
+  workspaceReady: boolean;
+  onAskSuggestion: (question: string) => void;
+};
