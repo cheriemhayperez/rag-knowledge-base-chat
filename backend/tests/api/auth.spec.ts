@@ -173,8 +173,8 @@ test.describe("Auth0 JWT + tenant authorization", () => {
         headers: await authHeaders(TEST_AUTH_SUB_REVOKED),
       });
       const meBody = await me.json();
-      expect(me.status).toBe(200);
-      expect(meBody.memberships).toEqual([]);
+      expect(me.status).toBe(403);
+      expect(meBody.error).toMatch(/membership was revoked/i);
 
       const docs = await fetch(`${baseUrl}/api/documents`, {
         headers: await authHeaders(TEST_AUTH_SUB_REVOKED),
