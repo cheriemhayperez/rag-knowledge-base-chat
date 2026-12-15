@@ -1,30 +1,20 @@
 import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
 import { getGeminiApiKey, getGeminiChatModel } from "../config/env.js";
-import type { ChatHistoryMessage } from "./chatHistory.js";
+import {
+  DEFAULT_REWRITE_CHAT_MODEL,
+  REWRITE_TASK_MARKER,
+} from "../constants/rag.js";
+import type { ChatHistoryMessage, RewritePayload } from "../types/chat.js";
+import type {
+  RewriteRetrievalQueryInput,
+  RewriteRetrievalQueryResult,
+} from "../types/retrieval.js";
 import { logInfo } from "../utils/logger.js";
-import { DEFAULT_CHAT_MODEL } from "../utils/models.js";
 
-export const DEFAULT_REWRITE_CHAT_MODEL = DEFAULT_CHAT_MODEL;
+export { DEFAULT_REWRITE_CHAT_MODEL, REWRITE_TASK_MARKER };
+export type { RewriteRetrievalQueryInput, RewriteRetrievalQueryResult };
 
-export const REWRITE_TASK_MARKER = "REWRITE_RETRIEVAL_QUERY";
-
-export type RewriteRetrievalQueryInput = {
-  question: string;
-  messages: ChatHistoryMessage[];
-};
-
-export type RewriteRetrievalQueryResult = {
-  dependsOnHistory: boolean;
-  retrievalQuery: string;
-  ambiguous: boolean;
-};
-
-type RewritePayload = {
-  dependsOnHistory?: unknown;
-  retrievalQuery?: unknown;
-  ambiguous?: unknown;
-};
 
 let client: GoogleGenAI | undefined;
 

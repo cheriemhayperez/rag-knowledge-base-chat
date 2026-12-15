@@ -1,12 +1,8 @@
-export const MAX_HISTORY_MESSAGES = 6;
-export const MAX_HISTORY_CHARS = 4000;
+import { MAX_HISTORY_CHARS, MAX_HISTORY_MESSAGES } from "../constants/rag.js";
+import type { ChatHistoryMessage, ChatHistoryRole } from "../types/chat.js";
 
-export type ChatHistoryRole = "user" | "assistant";
-
-export type ChatHistoryMessage = {
-  role: ChatHistoryRole;
-  content: string;
-};
+export { MAX_HISTORY_CHARS, MAX_HISTORY_MESSAGES };
+export type { ChatHistoryMessage, ChatHistoryRole };
 
 export class ChatHistoryError extends Error {
   readonly statusCode: number;

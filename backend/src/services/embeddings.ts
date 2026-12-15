@@ -5,11 +5,14 @@ import {
   getGeminiEmbeddingDimensions,
   getGeminiEmbeddingModel,
 } from "../config/env.js";
+import {
+  DEFAULT_EMBEDDING_DIMENSIONS,
+  DEFAULT_EMBEDDING_MODEL,
+} from "../constants/rag.js";
+import type { EmbeddingTaskType } from "../types/retrieval.js";
 
-export const DEFAULT_EMBEDDING_MODEL = "gemini-embedding-001";
-export const DEFAULT_EMBEDDING_DIMENSIONS = 768;
-
-export type EmbeddingTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
+export { DEFAULT_EMBEDDING_DIMENSIONS, DEFAULT_EMBEDDING_MODEL };
+export type { EmbeddingTaskType };
 
 const ALLOWED_TASK_TYPES: ReadonlySet<EmbeddingTaskType> = new Set([
   "RETRIEVAL_DOCUMENT",

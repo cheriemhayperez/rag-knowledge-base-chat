@@ -2,17 +2,26 @@ import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
 import { getGeminiApiKey, getGeminiChatModel } from "../config/env.js";
 import { logInfo } from "../utils/logger.js";
+import { INSUFFICIENT_INFORMATION_ANSWER } from "../constants/rag.js";
 import { DEFAULT_CHAT_MODEL } from "../utils/models.js";
-import type { ChatHistoryMessage } from "./chatHistory.js";
+import type {
+  AnswerQuestionInput,
+  AnswerQuestionResult,
+  AnswerSource,
+  AnswerStatus,
+  ChatHistoryMessage,
+  GroundedModelPayload,
+} from "../types/chat.js";
 import { rewriteRetrievalQuery } from "./rewriteRetrievalQuery.js";
 import { retrieveChunks, type RetrievedChunk } from "./retrieveChunks.js";
 
-export { DEFAULT_CHAT_MODEL };
-
-export const INSUFFICIENT_INFORMATION_ANSWER =
-  "I don't have enough information in the available documents to answer that question.";
-
-export type AnswerStatus = "answered" | "insufficient";
+export { DEFAULT_CHAT_MODEL, INSUFFICIENT_INFORMATION_ANSWER };
+export type {
+  AnswerQuestionInput,
+  AnswerQuestionResult,
+  AnswerSource,
+  AnswerStatus,
+};
 
 export class ChatError extends Error {
   readonly statusCode: number;
@@ -23,38 +32,6 @@ export class ChatError extends Error {
     this.statusCode = statusCode;
   }
 }
-
-export type AnswerQuestionInput = {
-  businessId: string;
-  question: string;
-  limit?: number;
-  documentIds?: string[];
-  messages?: ChatHistoryMessage[];
-};
-
-export type AnswerSource = {
-  chunkId: string;
-  documentId: string;
-  filename: string;
-  chunkIndex: number;
-  similarity: number;
-  section: string;
-};
-
-export type AnswerQuestionResult = {
-  businessId: string;
-  question: string;
-  retrievalQuery: string;
-  answer: string;
-  answerStatus: AnswerStatus;
-  sources: AnswerSource[];
-};
-
-type GroundedModelPayload = {
-  status?: unknown;
-  answer?: unknown;
-  supportingChunkIndexes?: unknown;
-};
 
 let client: GoogleGenAI | undefined;
 
