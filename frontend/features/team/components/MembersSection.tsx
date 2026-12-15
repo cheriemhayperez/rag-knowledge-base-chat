@@ -10,29 +10,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui";
-import type { ManagedMember } from "@/features/team/types/users";
+import type { MembersSectionProps } from "@/features/team/types/users";
 import {
   canReactivateMemberAccess,
   canRevokeMemberAccess,
-  type MembershipRole,
 } from "@/lib/permissions";
 import styles from "./UsersSection.module.css";
 
-type MembersTableProps = {
-  members: ManagedMember[];
-  actorRole: MembershipRole | null;
-  pending: boolean;
-  onRevoke: (userId: string) => void;
-  onReactivate: (userId: string) => void;
-};
-
-export function MembersTable({
+export function MembersSection({
   members,
   actorRole,
   pending,
   onRevoke,
   onReactivate,
-}: MembersTableProps) {
+}: MembersSectionProps) {
   if (members.length === 0) {
     return (
       <p className={styles.empty} data-testid="members-empty">
@@ -42,7 +33,11 @@ export function MembersTable({
   }
 
   return (
-    <Table minWidth={640} data-testid="members-table">
+    <Table
+      minWidth={640}
+      wrapClassName={styles.stackTable}
+      data-testid="members-table"
+    >
       <TableHead>
         <TableRow>
           <TableHeader>Email</TableHeader>

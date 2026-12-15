@@ -10,15 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui";
-import type { ManagedInvitation } from "@/features/team/types/users";
+import type {
+  InvitationsSectionProps,
+  ManagedInvitation,
+} from "@/features/team/types/users";
 import styles from "./UsersSection.module.css";
-
-type InvitationsTableProps = {
-  invitations: ManagedInvitation[];
-  pending: boolean;
-  onResend: (invitationId: string) => void;
-  onCancel: (invitationId: string) => void;
-};
 
 function formatWhen(value: string): string {
   try {
@@ -33,12 +29,12 @@ function statusLabel(status: ManagedInvitation["status"]): string {
   return status;
 }
 
-export function InvitationsTable({
+export function InvitationsSection({
   invitations,
   pending,
   onResend,
   onCancel,
-}: InvitationsTableProps) {
+}: InvitationsSectionProps) {
   const visible = invitations.filter((row) => row.status !== "accepted");
 
   if (visible.length === 0) {
@@ -50,7 +46,11 @@ export function InvitationsTable({
   }
 
   return (
-    <Table minWidth={720} data-testid="invitations-table">
+    <Table
+      minWidth={720}
+      wrapClassName={styles.stackTable}
+      data-testid="invitations-table"
+    >
       <TableHead>
         <TableRow>
           <TableHeader>Email</TableHeader>
@@ -70,7 +70,7 @@ export function InvitationsTable({
                   <span>{invitation.email}</span>
                   {invitation.lastEmailError ? (
                     <span className={styles.errorHint}>
-                      Email error: {invitation.lastEmailError}
+                      Email could not be sent. Try resending.
                     </span>
                   ) : null}
                 </div>

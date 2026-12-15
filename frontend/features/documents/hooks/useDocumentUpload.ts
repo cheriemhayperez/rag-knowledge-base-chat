@@ -6,10 +6,8 @@ import {
   API_ERROR_DISMISS_MS,
   SUCCESS_DISMISS_MS,
 } from "@/features/documents/constants";
-import {
-  toDocumentListItem,
-  useDocuments,
-} from "@/features/documents/hooks/useDocuments";
+import { useDocuments } from "@/features/documents/hooks/useDocuments";
+import { toDocumentListItem } from "@/features/documents/map-document";
 import { ApiError } from "@/lib/api/errors";
 
 export function useDocumentUpload() {

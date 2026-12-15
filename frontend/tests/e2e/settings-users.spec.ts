@@ -28,7 +28,7 @@ const MEMBER_ME = {
   ],
 };
 
-test.describe("Team & Permissions user management UI", () => {
+test.describe("User Management UI", () => {
   test("owner can open Users section and send invitation", async ({
     page,
   }) => {
@@ -101,7 +101,7 @@ test.describe("Team & Permissions user management UI", () => {
     await expect(page.getByTestId("members-table")).toBeVisible();
     await expect(page.getByTestId("invitations-empty")).toBeVisible();
     await expect(
-      page.getByRole("link", { name: "Team & Permissions" }),
+      page.getByRole("link", { name: "User Management" }),
     ).toBeVisible();
 
     await page.getByTestId("add-user-button").click();
@@ -116,7 +116,7 @@ test.describe("Team & Permissions user management UI", () => {
     await expect(page.getByText(/Invitation sent/i)).toBeVisible();
   });
 
-  test("member cannot open Team & Permissions", async ({ page }) => {
+  test("member cannot open User Management", async ({ page }) => {
     await page.route("**/api/me", async (route) => {
       await route.fulfill({
         status: 200,
@@ -127,7 +127,7 @@ test.describe("Team & Permissions user management UI", () => {
 
     await page.goto("/documents");
     await expect(
-      page.getByRole("link", { name: "Team & Permissions" }),
+      page.getByRole("link", { name: "User Management" }),
     ).toHaveCount(0);
 
     await page.goto("/team");
