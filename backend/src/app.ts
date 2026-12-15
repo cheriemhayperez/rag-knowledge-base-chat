@@ -5,6 +5,7 @@ import { getCorsOrigins } from "./config/env.js";
 import { createRequireAuth } from "./middleware/requireAuth.js";
 import { createAuth0AccessTokenMiddleware } from "./middleware/verifyAccessToken.js";
 import { authLoginAccessRouter } from "./routes/authLoginAccess.js";
+import { businessesRouter } from "./routes/businesses.js";
 import { chatRouter } from "./routes/chat.js";
 import { documentsRouter } from "./routes/documents.js";
 import { createInvitationsRouter } from "./routes/invitations.js";
@@ -65,6 +66,7 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use("/auth", authLoginAccessRouter);
 
   app.use("/api/me", verifyAccessToken, meRouter);
+  app.use("/api/businesses", verifyAccessToken, businessesRouter);
   app.use("/api/invitations", invitationsRouter);
   app.use("/api/users", ...requireAuth, userManagementRouter);
   app.use("/api/documents", ...requireAuth, documentsRouter);
