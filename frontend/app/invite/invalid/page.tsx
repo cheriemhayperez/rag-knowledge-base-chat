@@ -1,4 +1,5 @@
-import { inviteErrorMessage, parseInviteErrorReason } from "@/lib/invite-errors";
+import { InviteUnavailable } from "@/features/auth/components/InviteUnavailable";
+import { parseInviteErrorReason } from "@/lib/invite-errors";
 
 type PageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
@@ -12,15 +13,5 @@ export default async function InviteInvalidPage({ searchParams }: PageProps) {
     typeof reasonValue === "string" ? reasonValue : null,
   );
 
-  return (
-    <div style={{ padding: "2rem", maxWidth: "32rem" }}>
-      <h1>Invitation unavailable</h1>
-      <p data-testid="invite-invalid-message">{inviteErrorMessage(reason)}</p>
-      <p>
-        <a href="/auth/login?returnTo=/documents">Sign in</a>
-        {" · "}
-        <a href="/documents">Back to documents</a>
-      </p>
-    </div>
-  );
+  return <InviteUnavailable reason={reason} />;
 }

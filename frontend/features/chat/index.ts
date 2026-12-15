@@ -12,8 +12,12 @@ export {
 export { useChat } from "./hooks/useChat";
 export { askQuestion } from "./api/chat";
 export type {
+  AnswerBlock,
   AskQuestionOptions,
   ChatAnswerResult,
+  ChatInputProps,
   ChatMessage as ChatMessageType,
+  ChatMessageProps,
   ChatSource,
+  MessageListProps,
 } from "./types/chat";

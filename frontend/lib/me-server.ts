@@ -23,10 +23,16 @@ export async function fetchMeForAfterLogin(
       validateStatus: () => true,
     });
 
-    return decideAfterLoginFromMe({
+    const decision = decideAfterLoginFromMe({
       status: response.status,
       body: response.data,
     });
+    if (decision.kind === "unavailable") {
+      console.error("after-login /api/me unavailable", {
+        status: response.status,
+      });
+    }
+    return decision;
   } catch (error) {
     if (axios.isAxiosError(error)) {
       const message = error.message?.toLowerCase() ?? "";
@@ -38,6 +44,10 @@ export async function fetchMeForAfterLogin(
         return { kind: "unauthorized" };
       }
       if (!error.response) {
+        console.error("after-login /api/me unreachable", {
+          code: error.code ?? null,
+          message: error.message,
+        });
         return { kind: "unavailable" };
       }
       return decideAfterLoginFromMe({

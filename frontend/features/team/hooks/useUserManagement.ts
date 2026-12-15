@@ -12,6 +12,11 @@ import {
   revokeInvitation,
   revokeMembership,
 } from "@/features/team/api/users";
+import {
+  readTeamListCache,
+  teamListCacheIsFresh,
+  writeTeamListCache,
+} from "@/features/team/team-cache";
 import type {
   InvitationRole,
   ManagedInvitation,
@@ -43,21 +48,24 @@ export function useUserManagement(): UserManagementState {
   const canManage = membership.can("manageMembers");
   const businessId = canManage ? membership.selected?.businessId ?? null : null;
   const actorRole = membership.selected?.role ?? null;
+  const cached = businessId ? readTeamListCache(businessId) : null;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cached);
   const [actionPending, setActionPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [forbidden, setForbidden] = useState(false);
-  const [members, setMembers] = useState<ManagedMember[]>([]);
-  const [invitations, setInvitations] = useState<ManagedInvitation[]>([]);
+  const [members, setMembers] = useState<ManagedMember[]>(cached?.members ?? []);
+  const [invitations, setInvitations] = useState<ManagedInvitation[]>(
+    cached?.invitations ?? [],
+  );
 
   const clearMessages = useCallback(() => {
     setError(null);
     setSuccess(null);
   }, []);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (background = false) => {
     if (membership.loading) return;
     if (!businessId) {
       setForbidden(true);
@@ -67,8 +75,10 @@ export function useUserManagement(): UserManagementState {
       return;
     }
 
-    setLoading(true);
-    setError(null);
+    if (!background) {
+      setLoading(true);
+      setError(null);
+    }
     setForbidden(false);
     try {
       const [membersResult, invitationsResult] = await Promise.all([
@@ -77,12 +87,18 @@ export function useUserManagement(): UserManagementState {
       ]);
       setMembers(membersResult.members);
       setInvitations(invitationsResult.invitations);
+      writeTeamListCache(
+        businessId,
+        membersResult.members,
+        invitationsResult.invitations,
+      );
+      setError(null);
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
         setForbidden(true);
         setMembers([]);
         setInvitations([]);
-      } else {
+      } else if (!background) {
         setError(
           err instanceof Error ? err.message : "Failed to load user management",
         );
@@ -93,7 +109,9 @@ export function useUserManagement(): UserManagementState {
   }, [membership.loading, businessId]);
 
   useEffect(() => {
-    void reload();
+    const hasCache = Boolean(businessId && readTeamListCache(businessId));
+    const fresh = businessId ? teamListCacheIsFresh(businessId) : false;
+    void reload(hasCache || fresh);
   }, [reload]);
 
   const runAction = useCallback(
@@ -164,7 +182,7 @@ export function useUserManagement(): UserManagementState {
   );
 
   return {
-    loading: membership.loading || loading,
+    loading: membership.loading || (loading && !cached),
     actionPending,
     error,
     success,
@@ -173,7 +191,7 @@ export function useUserManagement(): UserManagementState {
     actorRole,
     members,
     invitations,
-    reload,
+    reload: () => reload(false),
     clearMessages,
     invite,
     resend,

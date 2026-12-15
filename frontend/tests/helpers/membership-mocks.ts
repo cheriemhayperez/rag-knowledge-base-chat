@@ -77,11 +77,21 @@ export async function mockMeNoMembership(page: Page): Promise<void> {
       body: JSON.stringify({
         user: {
           id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-          auth0Sub: "auth0|test-user-revoked",
-          email: "revoked@example.test",
+          auth0Sub: "auth0|test-user-none",
+          email: "none@example.test",
         },
         memberships: [],
       }),
+    });
+  });
+}
+
+export async function mockMeRevoked(page: Page): Promise<void> {
+  await page.route("**/api/me", async (route) => {
+    await route.fulfill({
+      status: 403,
+      contentType: "application/json",
+      body: JSON.stringify({ error: "Membership was revoked" }),
     });
   });
 }

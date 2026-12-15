@@ -3,38 +3,24 @@
 import {
   createContext,
   createElement,
+  ReactNode,
   useCallback,
   useContext,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import { useUser } from "@auth0/nextjs-auth0/client";
 import { setMembershipLossHandler } from "@/lib/api/client";
-import {
-  roleHasPermission,
-  type AppPermission,
-} from "@/lib/permissions";
+import { roleHasPermission } from "@/lib/permissions";
+import type { MembershipState } from "@/features/auth/types/business";
 import {
   classifyClientMeFailure,
   isAbortError,
 } from "../classify-me-failure";
+import { MEMBERSHIP_POLL_MS } from "../constants";
 import { fetchMe, type MeMembership } from "../api/me";
-
-const MEMBERSHIP_POLL_MS = 30_000;
-
-export type MembershipState = {
-  loading: boolean;
-  selected: MeMembership | null;
-  hasActiveMembership: boolean;
-  accessDenied: boolean;
-  unauthorized: boolean;
-  unavailable: boolean;
-  refresh: () => Promise<void>;
-  can: (permission: AppPermission) => boolean;
-};
 
 const MembershipContext = createContext<MembershipState | null>(null);
 
@@ -43,13 +29,12 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [memberships, setMemberships] = useState<MeMembership[]>([]);
   const [denied, setDenied] = useState(false);
+  const [blockedFromOnboarding, setBlockedFromOnboarding] = useState(false);
   const [unauthorized, setUnauthorized] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
 
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
-  const membershipsRef = useRef(memberships);
-  membershipsRef.current = memberships;
 
   const refresh = useCallback(async () => {
     if (authLoading) return;
@@ -66,14 +51,11 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
       if (!isCurrent()) return;
       setMemberships([]);
       setDenied(false);
+      setBlockedFromOnboarding(false);
       setUnauthorized(false);
       setUnavailable(false);
       setLoading(false);
       return;
-    }
-
-    if (membershipsRef.current.length === 0) {
-      setLoading(true);
     }
 
     try {
@@ -84,22 +66,34 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
       setUnauthorized(false);
       setUnavailable(false);
       setDenied(me.memberships.length === 0);
+      setBlockedFromOnboarding(false);
     } catch (err) {
       if (isAbortError(err) || !isCurrent()) return;
 
       const kind = classifyClientMeFailure(err);
+
+      if (kind === "needs_onboarding") {
+        setMemberships([]);
+        setUnauthorized(false);
+        setUnavailable(false);
+        setDenied(true);
+        setBlockedFromOnboarding(false);
+        return;
+      }
 
       if (kind === "deny_membership") {
         setMemberships([]);
         setUnauthorized(false);
         setUnavailable(false);
         setDenied(true);
+        setBlockedFromOnboarding(true);
         return;
       }
 
       if (kind === "unauthorized") {
         setMemberships([]);
         setDenied(false);
+        setBlockedFromOnboarding(false);
         setUnauthorized(true);
         setUnavailable(false);
         return;
@@ -108,6 +102,7 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
       setUnauthorized(false);
       setUnavailable(true);
       setDenied(false);
+      setBlockedFromOnboarding(false);
     } finally {
       if (isCurrent()) {
         setLoading(false);
@@ -129,19 +124,12 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
       void refresh();
     }, MEMBERSHIP_POLL_MS);
 
-    const onVisible = () => {
-      if (document.visibilityState === "visible") {
-        void refresh();
-      }
-    };
-    document.addEventListener("visibilitychange", onVisible);
     setMembershipLossHandler(() => {
       void refresh();
     });
 
     return () => {
       window.clearInterval(intervalId);
-      document.removeEventListener("visibilitychange", onVisible);
       setMembershipLossHandler(null);
     };
   }, [authUser, authLoading, refresh]);
@@ -163,6 +151,7 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
       selected,
       hasActiveMembership,
       accessDenied,
+      blockedFromOnboarding,
       unauthorized,
       unavailable,
       refresh,
@@ -174,6 +163,7 @@ export function MembershipProvider({ children }: { children: ReactNode }) {
       selected,
       hasActiveMembership,
       accessDenied,
+      blockedFromOnboarding,
       unauthorized,
       unavailable,
       refresh,

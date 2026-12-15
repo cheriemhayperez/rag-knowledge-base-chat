@@ -1,3 +1,4 @@
+
 export type ManagedMemberRole = "owner" | "admin" | "member";
 export type ManagedMemberStatus = "active" | "revoked";
 export type InvitationRole = "admin" | "member";
@@ -22,6 +23,34 @@ export type ManagedInvitation = {
   lastEmailError: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type AddUserProps = {
+  open: boolean;
+  pending: boolean;
+  onClose: () => void;
+  onSubmit: (email: string, role: InvitationRole) => Promise<boolean>;
+};
+
+export type UseAddUserFormOptions = {
+  open: boolean;
+  onClose: () => void;
+  onSubmit: (email: string, role: InvitationRole) => Promise<boolean>;
+};
+
+export type MembersSectionProps = {
+  members: ManagedMember[];
+  actorRole: ManagedMemberRole | null;
+  pending: boolean;
+  onRevoke: (userId: string) => void;
+  onReactivate: (userId: string) => void;
+};
+
+export type InvitationsSectionProps = {
+  invitations: ManagedInvitation[];
+  pending: boolean;
+  onResend: (invitationId: string) => void;
+  onCancel: (invitationId: string) => void;
 };
 
 export type ListMembersResult = {

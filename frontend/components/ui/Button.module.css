@@ -50,17 +50,13 @@
 
 .primary {
   border: none;
-  background: linear-gradient(
-    135deg,
-    var(--gradient-start) 0%,
-    var(--gradient-end) 100%
-  );
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(99, 102, 241, 0.28);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: var(--shadow-primary);
 }
 
 .primary:hover:not(:disabled):not([aria-busy="true"]) {
-  background: linear-gradient(145deg, #7c3aed 0%, #4f46e5 100%);
+  background: var(--primary-hover);
 }
 
 .secondary {
@@ -93,7 +89,7 @@
 
 .ghost:hover:not(:disabled):not([aria-busy="true"]) {
   color: var(--text);
-  background: rgba(42, 33, 80, 0.04);
+  background: var(--bg-accent);
 }
 
 .danger {

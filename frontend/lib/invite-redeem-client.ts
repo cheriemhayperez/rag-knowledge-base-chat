@@ -1,4 +1,4 @@
-import { getApiBaseUrl } from "@/lib/config";
+import { apiUrl } from "@/lib/api/url";
 import { isInviteRedeemE2EMock } from "@/lib/env";
 
 export type RedeemStartSuccess = {
@@ -45,7 +45,7 @@ export async function startRedeemSession(
 
   try {
     const response = await fetch(
-      `${getApiBaseUrl()}/api/invitations/redeem/start`,
+      apiUrl("/api/invitations/redeem/start"),
       {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },

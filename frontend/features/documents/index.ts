@@ -11,9 +11,12 @@ export {
 export { useDocuments } from "./hooks/useDocuments";
 export { useDocumentUpload } from "./hooks/useDocumentUpload";
 export { listDocuments, uploadDocument } from "./api/documents";
+export { toDocumentListItem } from "./map-document";
 export type {
   DocumentListItem,
+  DocumentListProps,
   DocumentStatus,
   ListDocumentsResult,
   UploadDocumentResult,
+  UploadZoneProps,
 } from "./types/documents";

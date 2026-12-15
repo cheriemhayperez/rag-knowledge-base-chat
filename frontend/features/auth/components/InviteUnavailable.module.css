@@ -1,0 +1,126 @@
+.shell {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem 1rem;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.card {
+  width: min(34rem, 100%);
+  max-height: 100%;
+  padding: 1.25rem 1.4rem 1.45rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  gap: 0.85rem;
+  font-family: inherit;
+  overflow: auto;
+}
+
+.brandRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  padding: 0 0 0.95rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.icon {
+  width: 4.35rem;
+  height: 4.35rem;
+  margin: 0.55rem auto 0.1rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+}
+
+.icon[data-tone="success"] {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.icon[data-tone="warning"] {
+  background: #f8ead6;
+  color: #c2782c;
+}
+
+.icon[data-tone="danger"] {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.title {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(1.25rem, 2.2vw, 1.5rem);
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  font-weight: 750;
+  color: var(--text);
+}
+
+.detail,
+.lead,
+.meta {
+  margin: 0 auto;
+  max-width: 28rem;
+  font-family: inherit;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin-top: 0.35rem;
+}
+
+.actions :global(button) {
+  width: 100%;
+  min-height: 2.75rem;
+  border-radius: 12px;
+  font-family: inherit;
+}
+
+.help {
+  margin: 0.15rem 0 0;
+  font-family: inherit;
+  color: var(--text-subtle);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 640px) {
+  .shell {
+    padding: 1rem 0.75rem;
+  }
+
+  .card {
+    padding: 1.1rem 1.05rem 1.25rem;
+  }
+}

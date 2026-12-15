@@ -14,6 +14,7 @@ import {
   mockMeNetworkFailure,
   mockMeNoMembership,
   mockMeNotProvisioned,
+  mockMeRevoked,
   mockMeServerError,
   mockMeUnauthorized,
 } from "../helpers/membership-mocks";
@@ -80,7 +81,7 @@ test.describe("Active membership required for app access", () => {
     const { context, page } = await openAuthed(
       browser,
       "/documents",
-      mockMeNoMembership,
+      mockMeRevoked,
     );
     await expectAuth0Login(page);
     await context.close();
@@ -310,6 +311,57 @@ test.describe("Active membership required for app access", () => {
     await expect(page.getByTestId("app-access-retry")).toBeVisible();
     await expect(page.getByTestId("auth0-universal-login")).toHaveCount(0);
     expect(logoutCalled()).toBe(false);
+    await context.close();
+  });
+
+  test("/onboarding does not log out without membership", async ({
+    browser,
+  }) => {
+    const { context, page, logoutCalled } = await openAuthed(
+      browser,
+      "/onboarding",
+      mockMeNoMembership,
+      { mockLogout: false },
+    );
+    await expect(page).toHaveURL(/\/onboarding/);
+    await expect(page.getByTestId("onboarding-form")).toBeVisible();
+    await expect(page.getByTestId("auth0-universal-login")).toHaveCount(0);
+    expect(logoutCalled()).toBe(false);
+    await context.close();
+  });
+
+  test("/onboarding does not log out for an unprovisioned 403", async ({
+    browser,
+  }) => {
+    const { context, page, logoutCalled } = await openAuthed(
+      browser,
+      "/onboarding",
+      mockMeNotProvisioned,
+      { mockLogout: false },
+    );
+    await expect(page).toHaveURL(/\/onboarding/);
+    await expect(page.getByTestId("onboarding-form")).toBeVisible();
+    expect(logoutCalled()).toBe(false);
+    await context.close();
+  });
+
+  test("/onboarding logs out a revoked member", async ({ browser }) => {
+    const { context, page } = await openAuthed(
+      browser,
+      "/onboarding",
+      mockMeRevoked,
+    );
+    await expectAuth0Login(page);
+    await context.close();
+  });
+
+  test("/onboarding logs out a disabled user", async ({ browser }) => {
+    const { context, page } = await openAuthed(
+      browser,
+      "/onboarding",
+      mockMeDisabled,
+    );
+    await expectAuth0Login(page);
     await context.close();
   });
 

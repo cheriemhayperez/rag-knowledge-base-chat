@@ -1,0 +1,131 @@
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  min-width: 0;
+}
+
+.legend {
+  display: table;
+  float: none;
+  width: 100%;
+  max-width: 100%;
+  padding: 0;
+  margin: 0 0 1.15rem;
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.grid {
+  display: grid;
+  width: 100%;
+  gap: 0.9rem;
+}
+
+.columns2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.columns3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.85rem;
+  padding: 0.6rem 1rem;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.card:hover:not(:has(.input:disabled)) {
+  border-color: var(--primary);
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.input:disabled {
+  cursor: not-allowed;
+}
+
+.dot {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex: 0 0 1.05rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  display: grid;
+  place-items: center;
+}
+
+.dot::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--primary);
+  transform: scale(0);
+}
+
+.card:has(.input:checked) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.card:has(.input:checked) .dot {
+  border-color: var(--primary);
+}
+
+.card:has(.input:checked) .dot::after {
+  transform: scale(1);
+}
+
+.card:has(.input:focus-visible) {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-ring);
+}
+
+.card:has(.input:disabled) {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.labelText {
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+@media (max-width: 720px) {
+  .columns3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .columns2 {
+    grid-template-columns: 1fr;
+  }
+}

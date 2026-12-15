@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   AFTER_LOGIN_PATH,
+  ONBOARDING_PATH,
   isMembershipExemptReturnTo,
   resolvePostLoginDestination,
 } from "@/lib/auth-after-login";
@@ -67,6 +68,12 @@ export async function GET(request: Request): Promise<NextResponse> {
     return noStore(NextResponse.redirect(new URL(destination, url.origin), 303));
   }
 
+  if (decision.kind === "needs_onboarding") {
+    return noStore(
+      NextResponse.redirect(new URL(ONBOARDING_PATH, url.origin), 303),
+    );
+  }
+
   if (decision.kind === "deny_membership") {
     return membershipDeniedLogout(url.origin);
   }
@@ -75,10 +82,12 @@ export async function GET(request: Request): Promise<NextResponse> {
     return universalLoginRedirect(url.origin, destination, true);
   }
 
-  // Infra failure: fail closed (not /documents), not treated as revocation.
-  // prompt=login so a 503 cannot silent-SSO loop.
+  // Backend / token-exchange failure. Do not start another Auth0 login —
+  // that stacks transaction cookies and 303-loops. Keep the session and
+  // send them to the app, where AppAccessGate shows retry.
   console.error("after-login membership check unavailable", {
     path: AFTER_LOGIN_PATH,
+    destination,
   });
-  return universalLoginRedirect(url.origin, destination, true);
+  return noStore(NextResponse.redirect(new URL(destination, url.origin), 303));
 }

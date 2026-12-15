@@ -1,7 +1,7 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.65rem;
   min-width: 0;
 }
 
@@ -24,18 +24,15 @@
   line-height: 1.45;
   transition:
     border-color 140ms ease,
-    box-shadow 140ms ease,
     background 140ms ease,
     opacity 140ms ease;
 }
 
-.control:focus {
-  outline: none;
-}
-
+.control:focus,
 .control:focus-visible {
-  border-color: #c4b5fd;
-  box-shadow: 0 0 0 3px var(--primary-ring);
+  outline: none;
+  box-shadow: none;
+  border-color: var(--primary);
 }
 
 .control:disabled {
@@ -48,8 +45,11 @@
   border-color: var(--danger-border);
 }
 
+.control[aria-invalid="true"]:focus,
 .control[aria-invalid="true"]:focus-visible {
-  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+  outline: none;
+  box-shadow: none;
+  border-color: var(--danger);
 }
 
 .sm {

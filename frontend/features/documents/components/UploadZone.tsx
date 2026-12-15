@@ -1,22 +1,14 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId } from "react";
 import { UploadIcon } from "@/components/icons";
 import { Notice, Spinner } from "@/components/ui";
-import {
-  DOCUMENTS_COPY,
-  VALIDATION_DISMISS_MS,
-} from "@/features/documents/constants";
+import { DOCUMENTS_COPY } from "@/features/documents/constants";
+import { useUploadZone } from "@/features/documents/hooks/useUploadZone";
 import { formatFileSize } from "@/utils/format";
-import { PDF_ACCEPT, validatePdfFile } from "@/utils/validation";
+import type { UploadZoneProps } from "@/features/documents/types/documents";
+import { PDF_ACCEPT } from "@/utils/validation";
 import styles from "./UploadZone.module.css";
-
-type UploadZoneProps = {
-  disabled?: boolean;
-  uploading?: boolean;
-  activeFileName?: string | null;
-  onFileSelected: (file: File) => void;
-};
 
 export function UploadZone({
   disabled = false,
@@ -25,78 +17,15 @@ export function UploadZone({
   onFileSelected,
 }: UploadZoneProps) {
   const inputId = useId();
-  const [isDragging, setIsDragging] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
-  const [selectedPreview, setSelectedPreview] = useState<{
-    name: string;
-    size: number;
-  } | null>(null);
-  const mountedRef = useRef(true);
-  const validationTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const isInteractive = !disabled && !uploading;
-
-  useEffect(() => {
-    mountedRef.current = true;
-
-    return () => {
-      mountedRef.current = false;
-      if (validationTimerRef.current !== null) {
-        clearTimeout(validationTimerRef.current);
-        validationTimerRef.current = null;
-      }
-    };
-  }, []);
-
-  function clearValidationTimer() {
-    if (validationTimerRef.current !== null) {
-      clearTimeout(validationTimerRef.current);
-      validationTimerRef.current = null;
-    }
-  }
-
-  function clearValidationError() {
-    clearValidationTimer();
-    setValidationError(null);
-  }
-
-  useEffect(() => {
-    if (!uploading) {
-      return;
-    }
-
-    clearValidationTimer();
-    setValidationError(null);
-  }, [uploading]);
-
-  function showValidationError(message: string) {
-    clearValidationTimer();
-    setValidationError(message);
-    validationTimerRef.current = setTimeout(() => {
-      validationTimerRef.current = null;
-      if (!mountedRef.current) {
-        return;
-      }
-      setValidationError(null);
-    }, VALIDATION_DISMISS_MS);
-  }
-
-  function acceptFile(file: File | undefined) {
-    if (!file || !isInteractive) {
-      return;
-    }
-
-    const message = validatePdfFile(file);
-    if (message) {
-      setSelectedPreview(null);
-      showValidationError(message);
-      return;
-    }
-
-    clearValidationError();
-    setSelectedPreview({ name: file.name, size: file.size });
-    onFileSelected(file);
-  }
+  const {
+    isDragging,
+    setIsDragging,
+    validationError,
+    selectedPreview,
+    isInteractive,
+    clearValidationError,
+    acceptFile,
+  } = useUploadZone({ disabled, uploading, onFileSelected });
 
   return (
     <section className={styles.section} aria-labelledby={`${inputId}-title`}>

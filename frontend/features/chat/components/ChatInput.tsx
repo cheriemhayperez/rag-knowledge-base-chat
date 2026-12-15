@@ -5,18 +5,8 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import { PaperclipIcon, SendIcon } from "@/components/icons";
 import { Button, Textarea } from "@/components/ui";
 import { CHAT_COPY } from "@/features/chat/constants";
+import type { ChatInputProps } from "@/features/chat/types/chat";
 import styles from "./Chat.module.css";
-
-type ChatInputProps = {
-  value: string;
-  onChange: (value: string) => void;
-  onSend: () => void;
-  disabled?: boolean;
-  canSend: boolean;
-  sending: boolean;
-  isEmpty: boolean;
-  hint: string;
-};
 
 export function ChatInput({
   value,

@@ -1,3 +1,4 @@
+import { clearApiAccessTokenCache } from "@/lib/api/access-token-cache";
 import { ApiError, readErrorMessage } from "@/lib/api/errors";
 
 export type FetchJsonOptions = {
@@ -129,6 +130,9 @@ export async function fetchJson<T>(
   }
 
   if (!response.ok) {
+    if (response.status === 401) {
+      clearApiAccessTokenCache();
+    }
     const message = statusMessage(
       response.status,
       body,

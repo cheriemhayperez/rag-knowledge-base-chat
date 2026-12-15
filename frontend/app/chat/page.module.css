@@ -37,3 +37,13 @@
   position: relative;
   z-index: 1;
 }
+
+@media (max-width: 860px) {
+  .page {
+    width: 100%;
+    margin: -4.25rem 0 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 3.75rem 0 0.35rem;
+  }
+}

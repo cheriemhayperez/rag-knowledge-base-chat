@@ -16,7 +16,7 @@ export function SparkleIcon({ size = 16 }: { size?: number }) {
 
 export function BrainLogo({
   size = 32,
-  stroke = "#7c3aed",
+  stroke = "currentColor",
 }: {
   size?: number;
   stroke?: string;
@@ -44,10 +44,10 @@ export function BrainLogo({
 export function BrainAvatar() {
   return (
     <svg width="32" height="32" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-      <circle cx="18" cy="18" r="18" fill="#EDE9FE" />
+      <circle cx="18" cy="18" r="18" fill="var(--primary-soft)" />
       <g
         transform="translate(6 6)"
-        stroke="#7C3AED"
+        stroke="var(--primary)"
         strokeWidth="1.7"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -275,10 +275,7 @@ export function DocumentsNavIcon({ size = 18, className }: StrokeIconProps) {
       viewBox="0 0 24 24"
       {...strokeIconDefaults}
     >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-      <path d="M14 2v6h6" />
-      <path d="M8 13h8" />
-      <path d="M8 17h5" />
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
     </svg>
   );
 }
@@ -325,6 +322,88 @@ export function TeamNavIcon({ size = 18, className }: StrokeIconProps) {
       <circle cx="9" cy="7" r="4" />
       <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+export function CircleCheckIcon({ size = 28, className }: StrokeIconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      {...strokeIconDefaults}
+      strokeWidth={1.9}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 12.5l2.6 2.6L16.5 9.5" />
+    </svg>
+  );
+}
+
+export function ClockIcon({ size = 28, className }: StrokeIconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      {...strokeIconDefaults}
+      strokeWidth={1.9}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5V12l3 2" />
+    </svg>
+  );
+}
+
+export function BanIcon({ size = 28, className }: StrokeIconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      {...strokeIconDefaults}
+      strokeWidth={1.9}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M7.2 7.2l9.6 9.6" />
+    </svg>
+  );
+}
+
+export function UserXIcon({ size = 28, className }: StrokeIconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      {...strokeIconDefaults}
+      strokeWidth={1.9}
+    >
+      <circle cx="12" cy="8" r="3.2" />
+      <path d="M6.2 19c.7-2.8 3-4.4 5.8-4.4" />
+      <path d="M16.2 14.8l4 4M20.2 14.8l-4 4" />
+    </svg>
+  );
+}
+
+export function BuildingIcon({ size = 28, className }: StrokeIconProps) {
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      {...strokeIconDefaults}
+      strokeWidth={1.9}
+    >
+      <path d="M4 20V6.5A1.5 1.5 0 0 1 5.5 5h9A1.5 1.5 0 0 1 16 6.5V20" />
+      <path d="M16 10h3.5A1.5 1.5 0 0 1 21 11.5V20" />
+      <path d="M8 9h2M8 13h2M8 17h2M4 20h16" />
     </svg>
   );
 }

@@ -9,16 +9,9 @@ import {
   TableRow,
 } from "@/components/ui";
 import { DOCUMENTS_COPY } from "@/features/documents/constants";
-import type { DocumentListItem } from "@/features/documents/types/documents";
+import type { DocumentListProps } from "@/features/documents/types/documents";
 import { DocumentRow } from "./DocumentRow";
 import styles from "./DocumentList.module.css";
-
-type DocumentListProps = {
-  documents: DocumentListItem[];
-  uploading: boolean;
-  loading?: boolean;
-  error?: string | null;
-};
 
 function SkeletonRows({ count = 4 }: { count?: number }) {
   return (

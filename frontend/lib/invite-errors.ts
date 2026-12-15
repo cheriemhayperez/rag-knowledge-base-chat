@@ -6,6 +6,7 @@ export type InviteErrorReason =
   | "accepted"
   | "unavailable"
   | "mismatch"
+  | "other_company"
   | "error";
 
 export function inviteErrorMessage(reason: InviteErrorReason): string {
@@ -24,6 +25,8 @@ export function inviteErrorMessage(reason: InviteErrorReason): string {
       return "We could not reach the invitation service. Please try again later.";
     case "mismatch":
       return "The signed-in Google account does not match this invitation.";
+    case "other_company":
+      return "This account already belongs to another company.";
     default:
       return "Something went wrong while opening this invitation.";
   }
@@ -70,6 +73,10 @@ export function reasonFromAcceptFailure(
     return "revoked";
   }
   if (failure.status === 409) {
+    const msg = (failure.error ?? "").toLowerCase();
+    if (msg.includes("another company") || msg.includes("already belongs")) {
+      return "other_company";
+    }
     return "accepted";
   }
   if (failure.status === 410) {
@@ -92,6 +99,7 @@ export function parseInviteErrorReason(
     case "accepted":
     case "unavailable":
     case "mismatch":
+    case "other_company":
     case "error":
       return value;
     default:

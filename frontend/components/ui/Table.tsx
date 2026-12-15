@@ -31,7 +31,10 @@ export function Table({
       <table
         {...rest}
         className={cx(styles.table, className)}
-        style={{ minWidth: resolvedMinWidth, ...style }}
+        style={{
+          ["--table-min-width" as string]: resolvedMinWidth,
+          ...style,
+        }}
       >
         {children}
       </table>

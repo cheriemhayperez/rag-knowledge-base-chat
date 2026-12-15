@@ -36,7 +36,7 @@
   border: 1.5px dashed var(--border-strong);
   border-radius: var(--radius);
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(248, 249, 251, 0.95)),
+    linear-gradient(180deg, var(--surface), var(--bg)),
     var(--surface);
   box-shadow: var(--shadow-sm);
   text-align: center;
@@ -48,21 +48,20 @@
 }
 
 .dropzone:hover {
-  border-color: #a5b4fc;
+  border-color: var(--primary);
   background: var(--primary-soft);
 }
 
 .dragging {
   border-color: var(--primary);
   background: var(--primary-soft);
-  box-shadow: 0 0 0 4px var(--primary-ring);
   transform: translateY(-1px);
 }
 
 .uploading {
   border-style: solid;
-  border-color: #c7d2fe;
-  background: #f8faff;
+  border-color: var(--primary-border);
+  background: var(--primary-soft);
 }
 
 .disabled {
@@ -149,4 +148,15 @@
 .selectionMeta {
   font-family: var(--font-sans);
   font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .dropzone {
+    min-height: 11.5rem;
+    padding: 1.35rem 1rem;
+  }
+
+  .dropHint {
+    font-size: 0.82rem;
+  }
 }
